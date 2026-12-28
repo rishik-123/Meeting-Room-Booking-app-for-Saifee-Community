@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Madrasah Hamidiyah Meeting Room Booking App
 
 A full-stack **Flutter** mobile application (Android & iOS) and **Node.js + Express + PostgreSQL** backend for managing meeting room bookings at **Madrasah Hamidiyah**, designed in the Madrasah's mahogany-and-gold theme.
