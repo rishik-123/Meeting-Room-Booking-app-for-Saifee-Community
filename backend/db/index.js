@@ -53,6 +53,8 @@ async function initDb() {
       await pool.query(schemaSql);
       await pool.query('ALTER TABLE blocks ADD COLUMN IF NOT EXISTS start_time CHAR(5)');
       await pool.query('ALTER TABLE blocks ADD COLUMN IF NOT EXISTS end_time CHAR(5)');
+      await pool.query("ALTER TABLE roster ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT ''");
+      await pool.query("ALTER TABLE roster ADD COLUMN IF NOT EXISTS email TEXT DEFAULT ''");
       usePg = true;
       await seedPg();
       console.log('Connected to PostgreSQL database.');
@@ -156,6 +158,8 @@ async function readStatePg(clientOrPool = pool) {
       name: p.name,
       dept: p.dept,
       role: p.role,
+      phone: p.phone || '',
+      email: p.email || '',
       passwordHash: p.password_hash,
       lastSignInAt: p.last_sign_in_at ? Number(p.last_sign_in_at) : null,
     })),
