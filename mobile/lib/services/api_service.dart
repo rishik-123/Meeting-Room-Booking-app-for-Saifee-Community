@@ -201,11 +201,15 @@ class ApiService {
     required String name,
     required String dept,
     required String role,
+    String phone = '',
+    String email = '',
   }) async =>
       await _req('PATCH', '/api/roster/$its', body: {
         'name': name,
         'dept': dept,
         'role': role,
+        'phone': phone,
+        'email': email,
       });
 
   Future<void> deleteRosterMember(String its) async =>
