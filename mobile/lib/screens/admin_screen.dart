@@ -36,8 +36,10 @@ class _AdminScreenState extends State<AdminScreen> {
 
   final _roIts = TextEditingController();
   final _roName = TextEditingController();
-  final _roDept = TextEditingController();
+  String _roDept = '';
   String _roRole = 'coordinator';
+  final _roPhone = TextEditingController();
+  final _roEmail = TextEditingController();
   RosterCsvResult? _rosterCsv;
 
   final _csvName = TextEditingController();
@@ -52,7 +54,8 @@ class _AdminScreenState extends State<AdminScreen> {
     _newDept.dispose();
     _roIts.dispose();
     _roName.dispose();
-    _roDept.dispose();
+    _roPhone.dispose();
+    _roEmail.dispose();
     _csvName.dispose();
     super.dispose();
   }
@@ -76,38 +79,60 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<void> _showEditRosterDialog(RosterMember r) async {
     final nameCtrl = TextEditingController(text: r.name);
-    final deptCtrl = TextEditingController(text: r.dept);
+    var dept = r.dept;
     var role = r.role;
+    final phoneCtrl = TextEditingController(text: r.phone);
+    final emailCtrl = TextEditingController(text: r.email);
+    final deptOpts = <String>{...widget.state.depts, if (r.dept.isNotEmpty) r.dept}.toList();
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
           backgroundColor: AppColors.surface,
           title: Text('Edit ${r.id}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'Name'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: deptCtrl,
-                decoration: const InputDecoration(labelText: 'Department'),
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: role,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: const [
-                  DropdownMenuItem(value: 'coordinator', child: Text('Coordinator')),
-                  DropdownMenuItem(value: 'head', child: Text('Department head')),
-                  DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                ],
-                onChanged: (v) => setDlgState(() => role = v ?? 'coordinator'),
-              ),
-            ],
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: deptOpts.contains(dept) ? dept : '',
+                  decoration: const InputDecoration(labelText: 'Department'),
+                  items: [
+                    const DropdownMenuItem(value: '', child: Text('Select department')),
+                    ...deptOpts.map((d) => DropdownMenuItem(value: d, child: Text(d))),
+                  ],
+                  onChanged: (v) => setDlgState(() => dept = v ?? ''),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: const [
+                    DropdownMenuItem(value: 'coordinator', child: Text('Coordinator')),
+                    DropdownMenuItem(value: 'head', child: Text('Department head')),
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                  ],
+                  onChanged: (v) => setDlgState(() => role = v ?? 'coordinator'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Email (optional)'),
+                ),
+              ],
+            ),
           ),
           actions: [
             OutlinedButton(
@@ -126,8 +151,10 @@ class _AdminScreenState extends State<AdminScreen> {
                   () => widget.state.api.updateRosterMember(
                     r.id,
                     name: n,
-                    dept: deptCtrl.text.trim(),
+                    dept: dept,
                     role: role,
+                    phone: phoneCtrl.text.trim(),
+                    email: emailCtrl.text.trim(),
                   ),
                   'Person updated',
                 );
@@ -675,7 +702,14 @@ class _AdminScreenState extends State<AdminScreen> {
                       onPressed: () async {
                         final good = _rosterCsv!.rows
                             .where((r) => r.err == null)
-                            .map((r) => {'its': r.its, 'name': r.name, 'dept': r.dept, 'role': r.role})
+                            .map((r) => {
+                                  'its': r.its,
+                                  'name': r.name,
+                                  'dept': r.dept,
+                                  'role': r.role,
+                                  'phone': r.phone,
+                                  'email': r.email,
+                                })
                             .toList();
                         if (good.isEmpty) return;
                         await _save(() => widget.state.api.bulkUpsertRoster(good), '${good.length} people added');
@@ -712,9 +746,14 @@ class _AdminScreenState extends State<AdminScreen> {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _roDept,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: widget.state.depts.contains(_roDept) ? _roDept : '',
                     decoration: const InputDecoration(labelText: 'Department'),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('Select department')),
+                      ...widget.state.depts.map((d) => DropdownMenuItem(value: d, child: Text(d))),
+                    ],
+                    onChanged: (v) => setState(() => _roDept = v ?? ''),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -733,6 +772,26 @@ class _AdminScreenState extends State<AdminScreen> {
               ],
             ),
             const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _roPhone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _roEmail,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'Email (optional)'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             ElevatedButton(
               onPressed: () async {
                 final its = _roIts.text.trim();
@@ -741,13 +800,22 @@ class _AdminScreenState extends State<AdminScreen> {
                 if (name.isEmpty) return _toast('Enter the name.');
                 await _save(
                   () => widget.state.api.bulkUpsertRoster([
-                    {'its': its, 'name': name, 'dept': _roDept.text.trim(), 'role': _roRole},
+                    {
+                      'its': its,
+                      'name': name,
+                      'dept': _roDept,
+                      'role': _roRole,
+                      'phone': _roPhone.text.trim(),
+                      'email': _roEmail.text.trim(),
+                    },
                   ]),
                   'Added to the access list',
                 );
                 _roIts.clear();
                 _roName.clear();
-                _roDept.clear();
+                _roPhone.clear();
+                _roEmail.clear();
+                setState(() => _roDept = '');
               },
               child: const Text('Add person'),
             ),
@@ -762,7 +830,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       SizedBox(
                         width: 220,
                         child: Text(
-                          '${r.id} · ${r.name}${r.dept.isNotEmpty ? ' · ${r.dept}' : ''} (${roleLabels[r.role] ?? r.role})',
+                          '${r.id} · ${r.name}${r.dept.isNotEmpty ? ' · ${r.dept}' : ''} (${roleLabels[r.role] ?? r.role})${r.phone.isNotEmpty ? ' · ${r.phone}' : ''}${r.email.isNotEmpty ? ' · ${r.email}' : ''}',
                           style: const TextStyle(fontSize: 13),
                         ),
                       ),
