@@ -106,8 +106,6 @@ export function AdminView({
   const [roName, setRoName] = useState('');
   const [roDept, setRoDept] = useState('');
   const [roRole, setRoRole] = useState('coordinator');
-  const [roPhone, setRoPhone] = useState('');
-  const [roEmail, setRoEmail] = useState('');
   const [rosterCsv, setRosterCsv] = useState(null);
   const [editingIts, setEditingIts] = useState(null);
   const [editName, setEditName] = useState('');
@@ -561,24 +559,6 @@ export function AdminView({
                 <option value="admin">Admin</option>
               </select>
             </label>
-            <label>
-              Phone (optional)
-              <input
-                type="tel"
-                maxLength={30}
-                value={roPhone}
-                onChange={(e) => setRoPhone(e.target.value)}
-              />
-            </label>
-            <label className="grow">
-              Email (optional)
-              <input
-                type="email"
-                maxLength={120}
-                value={roEmail}
-                onChange={(e) => setRoEmail(e.target.value)}
-              />
-            </label>
             <button
               className="btn primary"
               type="button"
@@ -597,8 +577,6 @@ export function AdminView({
                           name,
                           dept: roDept.trim(),
                           role: roRole,
-                          phone: roPhone.trim(),
-                          email: roEmail.trim(),
                         },
                       ],
                     },
@@ -608,8 +586,6 @@ export function AdminView({
                   setRoIts('');
                   setRoName('');
                   setRoDept('');
-                  setRoPhone('');
-                  setRoEmail('');
                 }
               }}
             >
