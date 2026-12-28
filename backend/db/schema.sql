@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS roster (
   name TEXT NOT NULL,
   dept TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL DEFAULT 'coordinator' CHECK (role IN ('coordinator', 'head', 'admin')),
+  phone TEXT DEFAULT '',
+  email TEXT DEFAULT '',
   password_hash TEXT,
   last_sign_in_at BIGINT
 );
