@@ -62,6 +62,8 @@ class RosterMember {
   final String name;
   final String dept;
   final String role; // coordinator | head | admin
+  final String phone;
+  final String email;
   final bool hasPassword;
   final int? lastSignInAt;
 
@@ -70,6 +72,8 @@ class RosterMember {
     required this.name,
     required this.dept,
     required this.role,
+    this.phone = '',
+    this.email = '',
     required this.hasPassword,
     this.lastSignInAt,
   });
@@ -79,6 +83,8 @@ class RosterMember {
         name: j['name']?.toString() ?? '',
         dept: j['dept']?.toString() ?? '',
         role: j['role']?.toString() ?? 'coordinator',
+        phone: j['phone']?.toString() ?? '',
+        email: j['email']?.toString() ?? '',
         hasPassword: j['hasPassword'] == true,
         lastSignInAt: (j['lastSignInAt'] as num?)?.toInt(),
       );
