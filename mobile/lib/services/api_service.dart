@@ -196,6 +196,18 @@ class ApiService {
     return (res['count'] as num?)?.toInt() ?? 0;
   }
 
+  Future<void> updateRosterMember(
+    String its, {
+    required String name,
+    required String dept,
+    required String role,
+  }) async =>
+      await _req('PATCH', '/api/roster/$its', body: {
+        'name': name,
+        'dept': dept,
+        'role': role,
+      });
+
   Future<void> deleteRosterMember(String its) async =>
       await _req('DELETE', '/api/roster/$its');
 
