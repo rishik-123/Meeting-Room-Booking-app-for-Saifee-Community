@@ -258,6 +258,8 @@ class ParsedRosterRow {
   final String name;
   final String dept;
   final String? role;
+  final String phone;
+  final String email;
   String? err;
 
   ParsedRosterRow({
@@ -266,6 +268,8 @@ class ParsedRosterRow {
     required this.name,
     required this.dept,
     required this.role,
+    this.phone = '',
+    this.email = '',
     this.err,
   });
 }
@@ -296,6 +300,8 @@ RosterCsvResult parseRosterCsv(String text) {
     'name': ['name', 'full name', 'coordinator', 'co-ordinator', 'coordinator name'],
     'dept': ['department', 'dept'],
     'role': ['role', 'access', 'type'],
+    'phone': ['phone', 'phone number', 'mobile', 'contact', 'tel'],
+    'email': ['email', 'email address', 'e-mail', 'mail'],
   };
   final hd = raw[0].map((x) => x.trim().toLowerCase()).toList();
   final col = <String, int>{};
@@ -317,12 +323,16 @@ RosterCsvResult parseRosterCsv(String text) {
     final its = g('its').replaceAll(RegExp(r'\s'), '');
     final nameRaw = g('name');
     final deptRaw = g('dept');
+    final phoneRaw = g('phone');
+    final emailRaw = g('email');
     final row = ParsedRosterRow(
       line: i + 1,
       its: its,
       name: nameRaw.length > 80 ? nameRaw.substring(0, 80) : nameRaw,
       dept: deptRaw.length > 60 ? deptRaw.substring(0, 60) : deptRaw,
       role: normRole(g('role')),
+      phone: phoneRaw.length > 30 ? phoneRaw.substring(0, 30) : phoneRaw,
+      email: emailRaw.length > 120 ? emailRaw.substring(0, 120) : emailRaw,
     );
     if (!RegExp(r'^\d{8}$').hasMatch(row.its)) {
       row.err = 'ITS must be 8 digits';
@@ -372,9 +382,9 @@ String buildRosterTemplateCsv(List<RosterMember> roster) {
           )
         ];
   String q(String v) => '"${v.replaceAll('"', '""')}"';
-  final lines = ['its,name,department,role'];
+  final lines = ['its,name,department,role,phone,email'];
   for (final r in list) {
-    lines.add('${r.id},${q(r.name)},${q(r.dept)},${r.role}');
+    lines.add('${r.id},${q(r.name)},${q(r.dept)},${r.role},${q(r.phone)},${q(r.email)}');
   }
   return '${lines.join('\r\n')}\r\n';
 }
