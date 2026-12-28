@@ -74,6 +74,72 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
+  Future<void> _showEditRosterDialog(RosterMember r) async {
+    final nameCtrl = TextEditingController(text: r.name);
+    final deptCtrl = TextEditingController(text: r.dept);
+    var role = r.role;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text('Edit ${r.id}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Name'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: deptCtrl,
+                decoration: const InputDecoration(labelText: 'Department'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: role,
+                decoration: const InputDecoration(labelText: 'Role'),
+                items: const [
+                  DropdownMenuItem(value: 'coordinator', child: Text('Coordinator')),
+                  DropdownMenuItem(value: 'head', child: Text('Department head')),
+                  DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                ],
+                onChanged: (v) => setDlgState(() => role = v ?? 'coordinator'),
+              ),
+            ],
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final n = nameCtrl.text.trim();
+                if (n.isEmpty) {
+                  _toast('Enter the name.');
+                  return;
+                }
+                Navigator.of(ctx).pop();
+                await _save(
+                  () => widget.state.api.updateRosterMember(
+                    r.id,
+                    name: n,
+                    dept: deptCtrl.text.trim(),
+                    role: role,
+                  ),
+                  'Person updated',
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   String _todToStr(TimeOfDay t) => '${pad2(t.hour)}:${pad2(t.minute)}';
 
   @override
@@ -705,6 +771,14 @@ class _AdminScreenState extends State<AdminScreen> {
                             ? 'Signed in ${fmtStamp(r.lastSignInAt)}'
                             : (r.hasPassword ? 'Password set' : 'Not yet'),
                         style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _showEditRosterDialog(r),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          minimumSize: Size.zero,
+                        ),
+                        child: const Text('Edit', style: TextStyle(fontSize: 12)),
                       ),
                       if (r.hasPassword || r.lastSignInAt != null)
                         _ConfirmButton(
