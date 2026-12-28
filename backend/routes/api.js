@@ -522,6 +522,46 @@ router.post('/roster/bulk', requireAuth, requireAdmin, async (req, res) => {
   res.json({ count });
 });
 
+router.patch('/roster/:its', requireAuth, requireAdmin, async (req, res) => {
+  const its = String(req.params.its || '').trim();
+  const name = String(req.body.name || '').trim().slice(0, 80);
+  const dept = String(req.body.dept || '').trim().slice(0, 60);
+  const role = ['coordinator', 'head', 'admin'].includes(req.body.role) ? req.body.role : null;
+  if (!name) return res.status(400).json({ error: 'Enter the name.' });
+  if (!role) return res.status(400).json({ error: 'Invalid role.' });
+
+  try {
+    const updated = await withTransaction(async (state, ctx) => {
+      const member = state.roster.find((r) => r.id === its);
+      if (!member) throw { status: 404, message: 'Person not found on the access list.' };
+      member.name = name;
+      member.dept = dept;
+      member.role = role;
+      if (ctx.isPg) {
+        await ctx.client.query('UPDATE roster SET name=$1, dept=$2, role=$3 WHERE its=$4', [
+          name,
+          dept,
+          role,
+          its,
+        ]);
+      } else {
+        ctx.commitLocal();
+      }
+      return {
+        id: member.id,
+        name: member.name,
+        dept: member.dept,
+        role: member.role,
+        hasPassword: !!member.passwordHash,
+        lastSignInAt: member.lastSignInAt || null,
+      };
+    });
+    res.json(updated);
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'Could not update person.' });
+  }
+});
+
 router.delete('/roster/:its', requireAuth, requireAdmin, async (req, res) => {
   const its = req.params.its;
   if (its === req.user.id) return res.status(400).json({ error: 'You cannot remove yourself.' });
