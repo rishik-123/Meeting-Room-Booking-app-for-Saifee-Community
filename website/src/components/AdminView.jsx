@@ -106,11 +106,15 @@ export function AdminView({
   const [roName, setRoName] = useState('');
   const [roDept, setRoDept] = useState('');
   const [roRole, setRoRole] = useState('coordinator');
+  const [roPhone, setRoPhone] = useState('');
+  const [roEmail, setRoEmail] = useState('');
   const [rosterCsv, setRosterCsv] = useState(null);
   const [editingIts, setEditingIts] = useState(null);
   const [editName, setEditName] = useState('');
   const [editDept, setEditDept] = useState('');
   const [editRole, setEditRole] = useState('coordinator');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
 
   const [csvName, setCsvName] = useState('');
   const [csvSkip, setCsvSkip] = useState(true);
@@ -540,7 +544,14 @@ export function AdminView({
             </label>
             <label className="grow">
               Department
-              <input type="text" maxLength={60} value={roDept} onChange={(e) => setRoDept(e.target.value)} />
+              <select value={roDept} onChange={(e) => setRoDept(e.target.value)}>
+                <option value="">Select department</option>
+                {depts.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               Role
@@ -549,6 +560,24 @@ export function AdminView({
                 <option value="head">Department head</option>
                 <option value="admin">Admin</option>
               </select>
+            </label>
+            <label>
+              Phone (optional)
+              <input
+                type="tel"
+                maxLength={30}
+                value={roPhone}
+                onChange={(e) => setRoPhone(e.target.value)}
+              />
+            </label>
+            <label className="grow">
+              Email (optional)
+              <input
+                type="email"
+                maxLength={120}
+                value={roEmail}
+                onChange={(e) => setRoEmail(e.target.value)}
+              />
             </label>
             <button
               className="btn primary"
@@ -561,13 +590,26 @@ export function AdminView({
                   await onSaveApi(
                     'POST',
                     '/api/roster/bulk',
-                    { people: [{ its, name, dept: roDept.trim(), role: roRole }] },
+                    {
+                      people: [
+                        {
+                          its,
+                          name,
+                          dept: roDept.trim(),
+                          role: roRole,
+                          phone: roPhone.trim(),
+                          email: roEmail.trim(),
+                        },
+                      ],
+                    },
                     'Added to the access list'
                   )
                 ) {
                   setRoIts('');
                   setRoName('');
                   setRoDept('');
+                  setRoPhone('');
+                  setRoEmail('');
                 }
               }}
             >
@@ -583,6 +625,8 @@ export function AdminView({
                   <th>Name</th>
                   <th>Department</th>
                   <th>Role</th>
+                  <th>Phone</th>
+                  <th>Email</th>
                   <th>Sign-in</th>
                   <th />
                 </tr>
@@ -590,11 +634,12 @@ export function AdminView({
               <tbody>
                 {!sortedRoster.length ? (
                   <tr>
-                    <td colSpan={6}>No one on the access list yet.</td>
+                    <td colSpan={8}>No one on the access list yet.</td>
                   </tr>
                 ) : (
                   sortedRoster.map((r) => {
                     const isEditing = editingIts === r.id;
+                    const editDeptOpts = [...new Set([...depts, r.dept].filter(Boolean))];
                     return (
                       <tr key={r.id}>
                         <td>{r.id}</td>
@@ -612,12 +657,14 @@ export function AdminView({
                         </td>
                         <td>
                           {isEditing ? (
-                            <input
-                              type="text"
-                              maxLength={60}
-                              value={editDept}
-                              onChange={(e) => setEditDept(e.target.value)}
-                            />
+                            <select value={editDept} onChange={(e) => setEditDept(e.target.value)}>
+                              <option value="">Select department</option>
+                              {editDeptOpts.map((d) => (
+                                <option key={d} value={d}>
+                                  {d}
+                                </option>
+                              ))}
+                            </select>
                           ) : (
                             r.dept || ''
                           )}
@@ -631,6 +678,32 @@ export function AdminView({
                             </select>
                           ) : (
                             ROLE[r.role] || 'Coordinator'
+                          )}
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="tel"
+                              maxLength={30}
+                              placeholder="Optional"
+                              value={editPhone}
+                              onChange={(e) => setEditPhone(e.target.value)}
+                            />
+                          ) : (
+                            r.phone || ''
+                          )}
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="email"
+                              maxLength={120}
+                              placeholder="Optional"
+                              value={editEmail}
+                              onChange={(e) => setEditEmail(e.target.value)}
+                            />
+                          ) : (
+                            r.email || ''
                           )}
                         </td>
                         <td>
@@ -654,7 +727,13 @@ export function AdminView({
                                       await onSaveApi(
                                         'PATCH',
                                         `/api/roster/${r.id}`,
-                                        { name, dept: editDept.trim(), role: editRole },
+                                        {
+                                          name,
+                                          dept: editDept.trim(),
+                                          role: editRole,
+                                          phone: editPhone.trim(),
+                                          email: editEmail.trim(),
+                                        },
                                         'Person updated'
                                       )
                                     ) {
@@ -682,6 +761,8 @@ export function AdminView({
                                     setEditName(r.name || '');
                                     setEditDept(r.dept || '');
                                     setEditRole(r.role || 'coordinator');
+                                    setEditPhone(r.phone || '');
+                                    setEditEmail(r.email || '');
                                   }}
                                 >
                                   Edit
