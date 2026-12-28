@@ -220,7 +220,7 @@ class AppState extends ChangeNotifier {
   List<String> get depts {
     final set = <String>{...configDepts};
     for (final r in roster) {
-      if (r.dept.isNotEmpty) set.add(r.dept);
+      if (r.dept.isNotEmpty && r.dept.trim().toUpperCase() != 'N') set.add(r.dept);
     }
     return set.toList();
   }
