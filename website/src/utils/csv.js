@@ -137,6 +137,8 @@ export function parseRosterCsv(text) {
     name: ['name', 'full name', 'coordinator', 'co-ordinator', 'coordinator name'],
     dept: ['department', 'dept'],
     role: ['role', 'access', 'type'],
+    phone: ['phone', 'phone number', 'mobile', 'contact', 'tel'],
+    email: ['email', 'email address', 'e-mail', 'mail'],
   };
   const hd = raw[0].map((x) => x.trim().toLowerCase());
   const col = {};
@@ -145,7 +147,15 @@ export function parseRosterCsv(text) {
   const seen = new Set(), rows = [];
   raw.slice(1).forEach((r, i) => {
     const g = (k) => (col[k] >= 0 ? String(r[col[k]] || '').trim() : '');
-    const o = { line: i + 2, its: g('its').replace(/\s/g, ''), name: g('name').slice(0, 80), dept: g('dept').slice(0, 60), role: normRole(g('role')) };
+    const o = {
+      line: i + 2,
+      its: g('its').replace(/\s/g, ''),
+      name: g('name').slice(0, 80),
+      dept: g('dept').slice(0, 60),
+      role: normRole(g('role')),
+      phone: g('phone').slice(0, 30),
+      email: g('email').slice(0, 120),
+    };
     if (!/^\d{8}$/.test(o.its)) o.err = 'ITS must be 8 digits';
     else if (!o.name) o.err = 'Name is missing';
     else if (!o.role) o.err = 'Role must be coordinator, head or admin';
@@ -172,9 +182,13 @@ export function buildScheduleTemplateCsv(activeRooms, depts) {
 }
 
 export function buildRosterTemplateCsv(roster) {
-  const list = roster.length ? roster : [{ id: '00000000', name: 'Sample Admin', dept: '', role: 'admin' }];
+  const list = roster.length ? roster : [{ id: '00000000', name: 'Sample Admin', dept: '', role: 'admin', phone: '', email: '' }];
   const q = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
-  return 'its,name,department,role\r\n' + list.map((r) => [r.id, q(r.name), q(r.dept), r.role || 'coordinator'].join(',')).join('\r\n') + '\r\n';
+  return (
+    'its,name,department,role,phone,email\r\n' +
+    list.map((r) => [r.id, q(r.name), q(r.dept), r.role || 'coordinator', q(r.phone), q(r.email)].join(',')).join('\r\n') +
+    '\r\n'
+  );
 }
 
 export function buildBookingsExportCsv(entries, csvItems, roomName, nameOf) {
