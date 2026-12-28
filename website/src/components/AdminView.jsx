@@ -107,6 +107,10 @@ export function AdminView({
   const [roDept, setRoDept] = useState('');
   const [roRole, setRoRole] = useState('coordinator');
   const [rosterCsv, setRosterCsv] = useState(null);
+  const [editingIts, setEditingIts] = useState(null);
+  const [editName, setEditName] = useState('');
+  const [editDept, setEditDept] = useState('');
+  const [editRole, setEditRole] = useState('coordinator');
 
   const [csvName, setCsvName] = useState('');
   const [csvSkip, setCsvSkip] = useState(true);
@@ -589,40 +593,121 @@ export function AdminView({
                     <td colSpan={6}>No one on the access list yet.</td>
                   </tr>
                 ) : (
-                  sortedRoster.map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.id}</td>
-                      <td>{r.name || ''}</td>
-                      <td>{r.dept || ''}</td>
-                      <td>{ROLE[r.role] || 'Coordinator'}</td>
-                      <td>
-                        {r.lastSignInAt
-                          ? `Signed in ${fmtStamp(r.lastSignInAt)}`
-                          : r.hasPassword
-                          ? 'Password set'
-                          : 'Not yet'}
-                      </td>
-                      <td>
-                        <span className="chips">
-                          {(r.hasPassword || r.lastSignInAt) && (
-                            <ConfirmButton
-                              label="Reset sign-in"
-                              className="btn small"
-                              onConfirm={() =>
-                                onSaveApi('DELETE', `/api/roster/${r.id}/session`, undefined, 'Sign-in reset')
-                              }
+                  sortedRoster.map((r) => {
+                    const isEditing = editingIts === r.id;
+                    return (
+                      <tr key={r.id}>
+                        <td>{r.id}</td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              maxLength={80}
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
                             />
+                          ) : (
+                            r.name || ''
                           )}
-                          {r.id !== meUser?.its && (
-                            <ConfirmButton
-                              label="Remove"
-                              onConfirm={() => onSaveApi('DELETE', `/api/roster/${r.id}`, undefined, 'Removed')}
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              maxLength={60}
+                              value={editDept}
+                              onChange={(e) => setEditDept(e.target.value)}
                             />
+                          ) : (
+                            r.dept || ''
                           )}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td>
+                          {isEditing ? (
+                            <select value={editRole} onChange={(e) => setEditRole(e.target.value)}>
+                              <option value="coordinator">Coordinator</option>
+                              <option value="head">Department head</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          ) : (
+                            ROLE[r.role] || 'Coordinator'
+                          )}
+                        </td>
+                        <td>
+                          {r.lastSignInAt
+                            ? `Signed in ${fmtStamp(r.lastSignInAt)}`
+                            : r.hasPassword
+                            ? 'Password set'
+                            : 'Not yet'}
+                        </td>
+                        <td>
+                          <span className="chips">
+                            {isEditing ? (
+                              <>
+                                <button
+                                  className="btn small primary"
+                                  type="button"
+                                  onClick={async () => {
+                                    const name = editName.trim();
+                                    if (!name) return toast('Enter the name.');
+                                    if (
+                                      await onSaveApi(
+                                        'PATCH',
+                                        `/api/roster/${r.id}`,
+                                        { name, dept: editDept.trim(), role: editRole },
+                                        'Person updated'
+                                      )
+                                    ) {
+                                      setEditingIts(null);
+                                    }
+                                  }}
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  className="btn small"
+                                  type="button"
+                                  onClick={() => setEditingIts(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  className="btn small"
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingIts(r.id);
+                                    setEditName(r.name || '');
+                                    setEditDept(r.dept || '');
+                                    setEditRole(r.role || 'coordinator');
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                {(r.hasPassword || r.lastSignInAt) && (
+                                  <ConfirmButton
+                                    label="Reset sign-in"
+                                    className="btn small"
+                                    onConfirm={() =>
+                                      onSaveApi('DELETE', `/api/roster/${r.id}/session`, undefined, 'Sign-in reset')
+                                    }
+                                  />
+                                )}
+                                {r.id !== meUser?.its && (
+                                  <ConfirmButton
+                                    label="Remove"
+                                    onConfirm={() => onSaveApi('DELETE', `/api/roster/${r.id}`, undefined, 'Removed')}
+                                  />
+                                )}
+                              </>
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
