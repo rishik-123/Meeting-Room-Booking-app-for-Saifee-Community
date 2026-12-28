@@ -157,7 +157,8 @@ export function App() {
     [config]
   );
   const depts = useMemo(
-    () => [...new Set([...(config.depts || []), ...roster.map((r) => r.dept).filter(Boolean)])],
+    () =>
+      [...new Set([...(config.depts || []), ...roster.map((r) => r.dept).filter((d) => d && d.trim().toUpperCase() !== 'N')])],
     [config, roster]
   );
 
