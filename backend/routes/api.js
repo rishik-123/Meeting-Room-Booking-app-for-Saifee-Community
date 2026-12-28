@@ -92,6 +92,8 @@ router.get('/state', requireAuth, async (req, res) => {
     name: r.name,
     dept: r.dept,
     role: r.role,
+    phone: r.phone || '',
+    email: r.email || '',
     hasPassword: !!r.passwordHash,
     lastSignInAt: r.lastSignInAt || null,
   }));
@@ -499,20 +501,34 @@ router.post('/roster/bulk', requireAuth, requireAdmin, async (req, res) => {
       const name = String(raw.name || '').trim().slice(0, 80);
       const dept = String(raw.dept || '').trim().slice(0, 60);
       const role = ['coordinator', 'head', 'admin'].includes(raw.role) ? raw.role : 'coordinator';
+      const phone = String(raw.phone || '').trim().slice(0, 30);
+      const email = String(raw.email || '').trim().slice(0, 120);
       if (!/^\d{8}$/.test(its) || !name) continue;
       const existing = state.roster.find((r) => r.id === its);
       if (existing) {
         existing.name = name;
         existing.dept = dept;
         existing.role = role;
+        if (raw.phone !== undefined) existing.phone = phone;
+        if (raw.email !== undefined) existing.email = email;
         if (ctx.isPg) {
-          await ctx.client.query('UPDATE roster SET name=$1, dept=$2, role=$3 WHERE its=$4', [name, dept, role, its]);
+          await ctx.client.query('UPDATE roster SET name=$1, dept=$2, role=$3, phone=$4, email=$5 WHERE its=$6', [
+            name,
+            dept,
+            role,
+            existing.phone || '',
+            existing.email || '',
+            its,
+          ]);
         }
       } else {
-        const doc = { id: its, name, dept, role, passwordHash: null, lastSignInAt: null };
+        const doc = { id: its, name, dept, role, phone, email, passwordHash: null, lastSignInAt: null };
         state.roster.push(doc);
         if (ctx.isPg) {
-          await ctx.client.query('INSERT INTO roster (its, name, dept, role) VALUES ($1,$2,$3,$4)', [its, name, dept, role]);
+          await ctx.client.query(
+            'INSERT INTO roster (its, name, dept, role, phone, email) VALUES ($1,$2,$3,$4,$5,$6)',
+            [its, name, dept, role, phone, email]
+          );
         }
       }
       count++;
@@ -527,6 +543,8 @@ router.patch('/roster/:its', requireAuth, requireAdmin, async (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 80);
   const dept = String(req.body.dept || '').trim().slice(0, 60);
   const role = ['coordinator', 'head', 'admin'].includes(req.body.role) ? req.body.role : null;
+  const phone = req.body.phone !== undefined ? String(req.body.phone || '').trim().slice(0, 30) : undefined;
+  const email = req.body.email !== undefined ? String(req.body.email || '').trim().slice(0, 120) : undefined;
   if (!name) return res.status(400).json({ error: 'Enter the name.' });
   if (!role) return res.status(400).json({ error: 'Invalid role.' });
 
@@ -537,13 +555,13 @@ router.patch('/roster/:its', requireAuth, requireAdmin, async (req, res) => {
       member.name = name;
       member.dept = dept;
       member.role = role;
+      if (phone !== undefined) member.phone = phone;
+      if (email !== undefined) member.email = email;
       if (ctx.isPg) {
-        await ctx.client.query('UPDATE roster SET name=$1, dept=$2, role=$3 WHERE its=$4', [
-          name,
-          dept,
-          role,
-          its,
-        ]);
+        await ctx.client.query(
+          'UPDATE roster SET name=$1, dept=$2, role=$3, phone=$4, email=$5 WHERE its=$6',
+          [name, dept, role, member.phone || '', member.email || '', its]
+        );
       } else {
         ctx.commitLocal();
       }
@@ -552,6 +570,8 @@ router.patch('/roster/:its', requireAuth, requireAdmin, async (req, res) => {
         name: member.name,
         dept: member.dept,
         role: member.role,
+        phone: member.phone || '',
+        email: member.email || '',
         hasPassword: !!member.passwordHash,
         lastSignInAt: member.lastSignInAt || null,
       };
