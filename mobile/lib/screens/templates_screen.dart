@@ -14,7 +14,16 @@ class TemplatesScreen extends StatefulWidget {
 }
 
 class _TemplatesScreenState extends State<TemplatesScreen> {
-  static const _colors = ['#E3B043', '#C0567B', '#D97724', '#2E7D5B', '#3B6FD8', '#7C4DFF'];
+  static const _colorOptions = [
+    ('Gold', '#E3B043'),
+    ('Rose', '#C0567B'),
+    ('Amber', '#D97724'),
+    ('Emerald', '#2E7D5B'),
+    ('Royal Blue', '#3B6FD8'),
+    ('Violet', '#7C4DFF'),
+    ('Teal', '#0F766E'),
+    ('Crimson', '#B91C1C'),
+  ];
   static const _categories = [
     'General',
     'Celebrations & Halls',
@@ -44,7 +53,9 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     var category = cloneFrom?.category ?? 'Celebrations & Halls';
     if (!_categories.contains(category)) category = 'Custom';
     var color = cloneFrom?.color ?? '#C0567B';
-    if (!_colors.contains(color)) color = '#E3B043';
+    if (!_colorOptions.any((c) => c.$2.toUpperCase() == color.toUpperCase())) {
+      color = '#E3B043';
+    }
 
     final fields = (cloneFrom?.fields ?? []).toList();
     final fLabelCtrl = TextEditingController();
@@ -95,28 +106,55 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                           onChanged: (v) => setDlgState(() => category = v ?? 'Custom'),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: color,
-                          decoration: const InputDecoration(labelText: 'Accent Color'),
-                          items: _colors
-                              .map((c) => DropdownMenuItem(
-                                    value: c,
-                                    child: Row(
-                                      children: [
-                                        Container(width: 14, height: 14, color: _parseHex(c)),
-                                        const SizedBox(width: 6),
-                                        Text(c),
-                                      ],
-                                    ),
-                                  ))
-                              .toList(),
-                          onChanged: (v) => setDlgState(() => color = v ?? '#E3B043'),
-                        ),
-                      ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Builder(builder: (_) {
+                    final selectedName = _colorOptions
+                        .where((c) => c.$2.toUpperCase() == color.toUpperCase())
+                        .map((c) => c.$1)
+                        .firstOrNull ?? 'Custom';
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Accent Color ($selectedName)',
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: _colorOptions.map((c) {
+                            final isSelected = c.$2.toUpperCase() == color.toUpperCase();
+                            final swatch = _parseHex(c.$2);
+                            return Tooltip(
+                              message: c.$1,
+                              child: InkWell(
+                                onTap: () => setDlgState(() => color = c.$2),
+                                customBorder: const CircleBorder(),
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: swatch,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: isSelected ? AppColors.ink : Colors.white54,
+                                      width: isSelected ? 3 : 1.5,
+                                    ),
+                                  ),
+                                  child: isSelected
+                                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                      : null,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 10),
                   TextField(
                     controller: descCtrl,
