@@ -27,11 +27,96 @@ class AppState extends ChangeNotifier {
   List<RoomModel> rooms = [];
   List<TimeSlot> configSlots = [];
   List<String> configDepts = [];
-  List<BookingTemplate> templates = [];
+  List<BookingTemplate> templates = List.of(defaultTemplates);
+  String? activeTemplateId;
   List<BookingEntry> entries = [];
   List<DayBlock> blocks = [];
   List<ScheduleBatch> schedules = [];
   List<RosterMember> roster = [];
+
+  static const List<BookingTemplate> defaultTemplates = [
+    BookingTemplate(
+      id: 'blank',
+      name: 'Blank Booking',
+      category: 'General',
+      color: '#E3B043',
+      description: 'Standard room or hall booking request.',
+      fields: [],
+    ),
+    BookingTemplate(
+      id: 'marriage-hall',
+      name: 'Marriage Hall Booking',
+      category: 'Celebrations & Halls',
+      color: '#C0567B',
+      description: 'Wedding reception, nikah, or walima hall reservation.',
+      fields: [
+        TemplateField(id: 'couple_names', label: 'Bride / Groom Names', type: 'text', required: true),
+        TemplateField(
+          id: 'catering',
+          label: 'Catering / Dining Arrangement',
+          type: 'select',
+          options: ['In-house Catering', 'External Caterer', 'No Catering'],
+        ),
+        TemplateField(id: 'stage_decor', label: 'Stage & Floral Decor Needed', type: 'checkbox'),
+        TemplateField(id: 'sound_mic', label: 'Sound System & Microphones', type: 'checkbox'),
+      ],
+    ),
+    BookingTemplate(
+      id: 'birthday-bash',
+      name: 'Birthday Party / Bash',
+      category: 'Celebrations & Halls',
+      color: '#D97724',
+      description: 'Birthday celebration with theme, cake, and entertainment setup.',
+      fields: [
+        TemplateField(id: 'celebrant', label: 'Birthday Person & Age', type: 'text', required: true),
+        TemplateField(id: 'theme', label: 'Party Theme / Decor Notes', type: 'text'),
+        TemplateField(id: 'cake_refreshments', label: 'Cake & Refreshments Table', type: 'checkbox'),
+        TemplateField(id: 'music_av', label: 'Music / Projector Setup', type: 'checkbox'),
+      ],
+    ),
+    BookingTemplate(
+      id: 'madrasah-sabak',
+      name: 'Madrasah / Sabak Session',
+      category: 'Community & Madrasah',
+      color: '#2E7D5B',
+      description: 'Religious class, sabak, or community educational session.',
+      fields: [
+        TemplateField(id: 'speaker', label: 'Ustad / Speaker Name', type: 'text', required: true),
+        TemplateField(id: 'topic', label: 'Subject / Kitab', type: 'text'),
+        TemplateField(id: 'av_needed', label: 'Mic / Whiteboard Needed', type: 'checkbox'),
+      ],
+    ),
+    BookingTemplate(
+      id: 'corporate-conference',
+      name: 'Corporate Conference / Workshop',
+      category: 'Work & Education',
+      color: '#3B6FD8',
+      description: 'Business meeting, seminar, or team training workshop.',
+      fields: [
+        TemplateField(id: 'org_name', label: 'Organization / Team', type: 'text', required: true),
+        TemplateField(
+          id: 'equipment',
+          label: 'AV & Equipment',
+          type: 'select',
+          options: ['Projector + Screen', 'Whiteboard Only', 'Video Conferencing', 'None'],
+        ),
+        TemplateField(id: 'tea_lunch', label: 'Tea / Lunch Break Setup', type: 'checkbox'),
+      ],
+    ),
+  ];
+
+  BookingTemplate? get activeTemplate {
+    if (activeTemplateId == null) return null;
+    for (final t in templates) {
+      if (t.id == activeTemplateId) return t;
+    }
+    return null;
+  }
+
+  void selectTemplate(BookingTemplate? tpl) {
+    activeTemplateId = tpl?.id;
+    notifyListeners();
+  }
 
   Timer? _pollTimer;
 
@@ -152,10 +237,11 @@ class AppState extends ChangeNotifier {
           .map(TimeSlot.fromJson)
           .toList();
       configDepts = ((cfg['depts'] as List?) ?? []).map((e) => e.toString()).toList();
-      templates = ((cfg['templates'] as List?) ?? [])
+      final loadedTemplates = ((cfg['templates'] as List?) ?? [])
           .whereType<Map<String, dynamic>>()
           .map(BookingTemplate.fromJson)
           .toList();
+      templates = loadedTemplates.isNotEmpty ? loadedTemplates : List.of(defaultTemplates);
       entries = ((data['entries'] as List?) ?? [])
           .whereType<Map<String, dynamic>>()
           .map(BookingEntry.fromJson)
