@@ -191,6 +191,28 @@ export function buildRosterTemplateCsv(roster) {
   );
 }
 
+export function buildRosterExportCsv(sortedRoster, roleMap, fmtStampFn) {
+  const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const rows = [['ITS', 'Name', 'Department', 'Role', 'Phone', 'Email', 'Sign-in']];
+  for (const r of sortedRoster) {
+    const signIn = r.lastSignInAt
+      ? `Signed in ${fmtStampFn(r.lastSignInAt)}`
+      : r.hasPassword
+      ? 'Password set'
+      : 'Not yet';
+    rows.push([
+      r.id,
+      r.name || '',
+      r.dept || '',
+      roleMap[r.role] || 'Coordinator',
+      r.phone || '',
+      r.email || '',
+      signIn,
+    ]);
+  }
+  return rows.map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+
 export function buildBookingsExportCsv(entries, csvItems, roomName, nameOf) {
   const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const rows = [['date', 'start', 'end', 'room', 'type', 'status', 'title', 'department', 'people', 'requested_by']];

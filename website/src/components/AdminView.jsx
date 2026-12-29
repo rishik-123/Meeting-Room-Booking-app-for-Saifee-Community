@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   buildBookingsExportCsv,
+  buildRosterExportCsv,
   buildRosterTemplateCsv,
   buildScheduleTemplateCsv,
   downloadCsvFile,
@@ -106,6 +107,8 @@ export function AdminView({
   const [roName, setRoName] = useState('');
   const [roDept, setRoDept] = useState('');
   const [roRole, setRoRole] = useState('coordinator');
+  const [roPhone, setRoPhone] = useState('');
+  const [roEmail, setRoEmail] = useState('');
   const [rosterCsv, setRosterCsv] = useState(null);
   const [editingIts, setEditingIts] = useState(null);
   const [editName, setEditName] = useState('');
@@ -134,247 +137,247 @@ export function AdminView({
         <div className="admin-cols">
           <div className="admin-col">
             {/* Rooms */}
-        <div className="card">
-          <h3>Rooms</h3>
-          <p className="hint">
-            Rename a room, set its capacity, or limit it to one department. Hidden rooms keep their history but cannot be booked.
-          </p>
-          <div className="items">
-            {!sortedRooms.length ? (
-              <p className="hint">No rooms yet.</p>
-            ) : (
-              sortedRooms.map((r) => (
-                <RoomItem
-                  key={`${r.id}_${r.name}_${r.capacity}_${r.onlyDept}_${r.active}`}
-                  r={r}
-                  depts={depts}
-                  onSave={onSaveApi}
-                />
-              ))
-            )}
+            <div className="card">
+              <h3>Rooms</h3>
+              <p className="hint">
+                Rename a room, set its capacity, or limit it to one department. Hidden rooms keep their history but cannot be booked.
+              </p>
+              <div className="items">
+                {!sortedRooms.length ? (
+                  <p className="hint">No rooms yet.</p>
+                ) : (
+                  sortedRooms.map((r) => (
+                    <RoomItem
+                      key={`${r.id}_${r.name}_${r.capacity}_${r.onlyDept}_${r.active}`}
+                      r={r}
+                      depts={depts}
+                      onSave={onSaveApi}
+                    />
+                  ))
+                )}
+              </div>
+              <div className="form">
+                <label className="grow">
+                  New room name
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={newRoomName}
+                    onChange={(e) => setNewRoomName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Capacity
+                  <input
+                    type="number"
+                    min={0}
+                    max={5000}
+                    value={newRoomCap}
+                    onChange={(e) => setNewRoomCap(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="btn primary"
+                  type="button"
+                  onClick={async () => {
+                    const n = newRoomName.trim();
+                    if (!n) return toast('Enter a room name.');
+                    const cap = Math.max(0, parseInt(newRoomCap, 10) || 0);
+                    if (await onSaveApi('POST', '/api/rooms', { name: n, capacity: cap }, 'Room added')) {
+                      setNewRoomName('');
+                      setNewRoomCap('');
+                    }
+                  }}
+                >
+                  Add room
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="form">
-            <label className="grow">
-              New room name
-              <input
-                type="text"
-                maxLength={60}
-                value={newRoomName}
-                onChange={(e) => setNewRoomName(e.target.value)}
-              />
-            </label>
-            <label>
-              Capacity
-              <input
-                type="number"
-                min={0}
-                max={5000}
-                value={newRoomCap}
-                onChange={(e) => setNewRoomCap(e.target.value)}
-              />
-            </label>
-            <button
-              className="btn primary"
-              type="button"
-              onClick={async () => {
-                const n = newRoomName.trim();
-                if (!n) return toast('Enter a room name.');
-                const cap = Math.max(0, parseInt(newRoomCap, 10) || 0);
-                if (await onSaveApi('POST', '/api/rooms', { name: n, capacity: cap }, 'Room added')) {
-                  setNewRoomName('');
-                  setNewRoomCap('');
-                }
-              }}
-            >
-              Add room
-            </button>
-          </div>
-        </div>
-        </div>
 
           <div className="admin-col">
             {/* Time slots */}
-        <div className="card">
-          <h3>Time slots</h3>
-          <p className="hint">These are the rows of the schedule. A request can cover several slots in a row.</p>
-          <div className="chips">
-            {!slots.length ? (
-              <span className="hint">No slots yet.</span>
-            ) : (
-              slots.map((s) => (
-                <span key={`${s.start}-${s.end}`} className="chip mono">
-                  {fmtT(s.start)} – {fmtT(s.end)}
-                  <button
-                    type="button"
-                    aria-label={`Remove slot ${fmtT(s.start)}`}
-                    onClick={() =>
-                      onSaveApi(
+            <div className="card">
+              <h3>Time slots</h3>
+              <p className="hint">These are the rows of the schedule. A request can cover several slots in a row.</p>
+              <div className="chips">
+                {!slots.length ? (
+                  <span className="hint">No slots yet.</span>
+                ) : (
+                  slots.map((s) => (
+                    <span key={`${s.start}-${s.end}`} className="chip mono">
+                      {fmtT(s.start)} – {fmtT(s.end)}
+                      <button
+                        type="button"
+                        aria-label={`Remove slot ${fmtT(s.start)}`}
+                        onClick={() =>
+                          onSaveApi(
+                            'PATCH',
+                            '/api/config',
+                            { slots: slots.filter((x) => x !== s).map((x) => ({ start: x.start, end: x.end })) },
+                            'Saved'
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))
+                )}
+              </div>
+              <div className="form">
+                <label>
+                  Starts
+                  <input type="time" value={slotStart} onChange={(e) => setSlotStart(e.target.value)} />
+                </label>
+                <label>
+                  Ends
+                  <input type="time" value={slotEnd} onChange={(e) => setSlotEnd(e.target.value)} />
+                </label>
+                <button
+                  className="btn primary"
+                  type="button"
+                  onClick={async () => {
+                    if (!slotStart || !slotEnd || mins(slotEnd) <= mins(slotStart)) {
+                      return toast('Enter a start time and a later end time.');
+                    }
+                    if (slots.some((s) => overlap(mins(slotStart), mins(slotEnd), mins(s.start), mins(s.end)))) {
+                      return toast('That overlaps an existing slot.');
+                    }
+                    if (
+                      await onSaveApi(
                         'PATCH',
                         '/api/config',
-                        { slots: slots.filter((x) => x !== s).map((x) => ({ start: x.start, end: x.end })) },
+                        { slots: slots.map((s) => ({ start: s.start, end: s.end })).concat({ start: slotStart, end: slotEnd }) },
                         'Saved'
                       )
+                    ) {
+                      setSlotStart('');
+                      setSlotEnd('');
                     }
-                  >
-                    ×
-                  </button>
-                </span>
-              ))
-            )}
-          </div>
-          <div className="form">
-            <label>
-              Starts
-              <input type="time" value={slotStart} onChange={(e) => setSlotStart(e.target.value)} />
-            </label>
-            <label>
-              Ends
-              <input type="time" value={slotEnd} onChange={(e) => setSlotEnd(e.target.value)} />
-            </label>
-            <button
-              className="btn primary"
-              type="button"
-              onClick={async () => {
-                if (!slotStart || !slotEnd || mins(slotEnd) <= mins(slotStart)) {
-                  return toast('Enter a start time and a later end time.');
-                }
-                if (slots.some((s) => overlap(mins(slotStart), mins(slotEnd), mins(s.start), mins(s.end)))) {
-                  return toast('That overlaps an existing slot.');
-                }
-                if (
-                  await onSaveApi(
-                    'PATCH',
-                    '/api/config',
-                    { slots: slots.map((s) => ({ start: s.start, end: s.end })).concat({ start: slotStart, end: slotEnd }) },
-                    'Saved'
-                  )
-                ) {
-                  setSlotStart('');
-                  setSlotEnd('');
-                }
-              }}
-            >
-              Add slot
-            </button>
-          </div>
-        </div>
-
-        {/* Blocked days */}
-        <div className="card">
-          <h3>Blocked days</h3>
-          <p className="hint">
-            Block a whole day or a specific start/end time range once, or the same weekday every week, for one room or all rooms.
-          </p>
-          <div className="items">
-            {!sortedBlocks.length ? (
-              <p className="hint">No blocked days.</p>
-            ) : (
-              sortedBlocks.map((b) => {
-                const tLabel = b.start && b.end ? ` · ${fmtT(b.start)} – ${fmtT(b.end)}` : '';
-                return (
-                  <div key={b.id} className="item">
-                    <span className="grow">
-                      <strong>{b.mode === 'weekday' ? `Every ${DOWL[Number(b.dow)]}` : fmtDate(b.date)}</strong>
-                      {` · ${roomName(b.room)}${tLabel}${b.reason ? ` · ${b.reason}` : ''}`}
-                    </span>
-                    <ConfirmButton
-                      label="Unblock"
-                      onConfirm={() => onSaveApi('DELETE', `/api/blocks/${b.id}`, undefined, 'Day unblocked')}
-                    />
-                  </div>
-                );
-              })
-            )}
-          </div>
-          <div className="form">
-            <label>
-              Repeat
-              <select value={blockMode} onChange={(e) => setBlockMode(e.target.value)}>
-                <option value="date">One date</option>
-                <option value="weekday">Every week</option>
-              </select>
-            </label>
-            {blockMode === 'date' ? (
-              <label>
-                Date
-                <input type="date" value={blockDate} onChange={(e) => setBlockDate(e.target.value)} />
-              </label>
-            ) : (
-              <label>
-                Weekday
-                <select value={blockDow} onChange={(e) => setBlockDow(Number(e.target.value))}>
-                  <option value={1}>Monday</option>
-                  <option value={2}>Tuesday</option>
-                  <option value={3}>Wednesday</option>
-                  <option value={4}>Thursday</option>
-                  <option value={5}>Friday</option>
-                  <option value={6}>Saturday</option>
-                  <option value={0}>Sunday</option>
-                </select>
-              </label>
-            )}
-            <label>
-              Room
-              <select value={blockRoom} onChange={(e) => setBlockRoom(e.target.value)}>
-                <option value="all">All rooms</option>
-                {sortedRooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-              <label style={{ flex: '1 1 0' }}>
-                Start time (optional)
-                <input type="time" value={blockStart} onChange={(e) => setBlockStart(e.target.value)} />
-              </label>
-              <label style={{ flex: '1 1 0' }}>
-                End time (optional)
-                <input type="time" value={blockEnd} onChange={(e) => setBlockEnd(e.target.value)} />
-              </label>
+                  }}
+                >
+                  Add slot
+                </button>
+              </div>
             </div>
-            <label style={{ flex: '1 1 100%' }}>
-              Reason
-              <input
-                type="text"
-                maxLength={120}
-                value={blockReason}
-                onChange={(e) => setBlockReason(e.target.value)}
-              />
-            </label>
-            <button
-              className="btn primary"
-              type="button"
-              onClick={async () => {
-                if (blockMode === 'date' && !blockDate) return toast('Choose the date to block.');
-                if ((blockStart && !blockEnd) || (!blockStart && blockEnd)) {
-                  return toast('Enter both start and end time, or leave both empty for all day.');
-                }
-                if (blockStart && blockEnd && mins(blockEnd) <= mins(blockStart)) {
-                  return toast('End time must be after start time.');
-                }
-                const payload = {
-                  mode: blockMode,
-                  room: blockRoom || 'all',
-                  start: blockStart || null,
-                  end: blockEnd || null,
-                  reason: blockReason.trim(),
-                  ...(blockMode === 'date' ? { date: blockDate } : { dow: blockDow }),
-                };
-                if (await onSaveApi('POST', '/api/blocks', payload, 'Day blocked')) {
-                  setBlockDate('');
-                  setBlockStart('');
-                  setBlockEnd('');
-                  setBlockReason('');
-                }
-              }}
-            >
-              Block
-            </button>
+
+            {/* Blocked days */}
+            <div className="card">
+              <h3>Blocked days</h3>
+              <p className="hint">
+                Block a whole day or a specific start/end time range once, or the same weekday every week, for one room or all rooms.
+              </p>
+              <div className="items">
+                {!sortedBlocks.length ? (
+                  <p className="hint">No blocked days.</p>
+                ) : (
+                  sortedBlocks.map((b) => {
+                    const tLabel = b.start && b.end ? ` · ${fmtT(b.start)} – ${fmtT(b.end)}` : '';
+                    return (
+                      <div key={b.id} className="item">
+                        <span className="grow">
+                          <strong>{b.mode === 'weekday' ? `Every ${DOWL[Number(b.dow)]}` : fmtDate(b.date)}</strong>
+                          {` · ${roomName(b.room)}${tLabel}${b.reason ? ` · ${b.reason}` : ''}`}
+                        </span>
+                        <ConfirmButton
+                          label="Unblock"
+                          onConfirm={() => onSaveApi('DELETE', `/api/blocks/${b.id}`, undefined, 'Day unblocked')}
+                        />
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+              <div className="form">
+                <label>
+                  Repeat
+                  <select value={blockMode} onChange={(e) => setBlockMode(e.target.value)}>
+                    <option value="date">One date</option>
+                    <option value="weekday">Every week</option>
+                  </select>
+                </label>
+                {blockMode === 'date' ? (
+                  <label>
+                    Date
+                    <input type="date" value={blockDate} onChange={(e) => setBlockDate(e.target.value)} />
+                  </label>
+                ) : (
+                  <label>
+                    Weekday
+                    <select value={blockDow} onChange={(e) => setBlockDow(Number(e.target.value))}>
+                      <option value={1}>Monday</option>
+                      <option value={2}>Tuesday</option>
+                      <option value={3}>Wednesday</option>
+                      <option value={4}>Thursday</option>
+                      <option value={5}>Friday</option>
+                      <option value={6}>Saturday</option>
+                      <option value={0}>Sunday</option>
+                    </select>
+                  </label>
+                )}
+                <label>
+                  Room
+                  <select value={blockRoom} onChange={(e) => setBlockRoom(e.target.value)}>
+                    <option value="all">All rooms</option>
+                    {sortedRooms.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                  <label style={{ flex: '1 1 0' }}>
+                    Start time (optional)
+                    <input type="time" value={blockStart} onChange={(e) => setBlockStart(e.target.value)} />
+                  </label>
+                  <label style={{ flex: '1 1 0' }}>
+                    End time (optional)
+                    <input type="time" value={blockEnd} onChange={(e) => setBlockEnd(e.target.value)} />
+                  </label>
+                </div>
+                <label style={{ flex: '1 1 100%' }}>
+                  Reason
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={blockReason}
+                    onChange={(e) => setBlockReason(e.target.value)}
+                  />
+                </label>
+                <button
+                  className="btn primary"
+                  type="button"
+                  onClick={async () => {
+                    if (blockMode === 'date' && !blockDate) return toast('Choose the date to block.');
+                    if ((blockStart && !blockEnd) || (!blockStart && blockEnd)) {
+                      return toast('Enter both start and end time, or leave both empty for all day.');
+                    }
+                    if (blockStart && blockEnd && mins(blockEnd) <= mins(blockStart)) {
+                      return toast('End time must be after start time.');
+                    }
+                    const payload = {
+                      mode: blockMode,
+                      room: blockRoom || 'all',
+                      start: blockStart || null,
+                      end: blockEnd || null,
+                      reason: blockReason.trim(),
+                      ...(blockMode === 'date' ? { date: blockDate } : { dow: blockDow }),
+                    };
+                    if (await onSaveApi('POST', '/api/blocks', payload, 'Day blocked')) {
+                      setBlockDate('');
+                      setBlockStart('');
+                      setBlockEnd('');
+                      setBlockReason('');
+                    }
+                  }}
+                >
+                  Block
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-        </div>
         </div>
 
         {/* Departments */}
@@ -474,6 +477,18 @@ export function AdminView({
               Download template
             </button>
             <button
+              className="btn primary"
+              type="button"
+              onClick={() =>
+                downloadCsvFile(
+                  `access-list-${today()}.csv`,
+                  buildRosterExportCsv(sortedRoster, ROLE, fmtStamp)
+                )
+              }
+            >
+              Download as CSV
+            </button>
+            <button
               className="btn"
               type="button"
               onClick={async () => {
@@ -559,6 +574,24 @@ export function AdminView({
                 <option value="admin">Admin</option>
               </select>
             </label>
+            <label>
+              Phone (optional)
+              <input
+                type="tel"
+                maxLength={30}
+                value={roPhone}
+                onChange={(e) => setRoPhone(e.target.value)}
+              />
+            </label>
+            <label className="grow">
+              Email (optional)
+              <input
+                type="email"
+                maxLength={120}
+                value={roEmail}
+                onChange={(e) => setRoEmail(e.target.value)}
+              />
+            </label>
             <button
               className="btn primary"
               type="button"
@@ -577,6 +610,8 @@ export function AdminView({
                           name,
                           dept: roDept.trim(),
                           role: roRole,
+                          phone: roPhone.trim(),
+                          email: roEmail.trim(),
                         },
                       ],
                     },
@@ -586,6 +621,8 @@ export function AdminView({
                   setRoIts('');
                   setRoName('');
                   setRoDept('');
+                  setRoPhone('');
+                  setRoEmail('');
                 }
               }}
             >
@@ -686,8 +723,8 @@ export function AdminView({
                           {r.lastSignInAt
                             ? `Signed in ${fmtStamp(r.lastSignInAt)}`
                             : r.hasPassword
-                            ? 'Password set'
-                            : 'Not yet'}
+                              ? 'Password set'
+                              : 'Not yet'}
                         </td>
                         <td>
                           <span className="chips">
