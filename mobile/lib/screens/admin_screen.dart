@@ -679,6 +679,16 @@ class _AdminScreenState extends State<AdminScreen> {
                   },
                   child: const Text('Copy template'),
                 ),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    final csv = buildRosterExportCsv(list);
+                    await SharePlus.instance.share(
+                      ShareParams(text: csv, subject: 'access-list-${todayStr()}.csv'),
+                    );
+                  },
+                  icon: const Icon(Icons.download, size: 16),
+                  label: const Text('Download as CSV'),
+                ),
               ],
             ),
             if (_rosterCsv != null) ...[

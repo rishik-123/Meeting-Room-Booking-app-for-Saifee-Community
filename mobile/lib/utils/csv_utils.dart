@@ -389,6 +389,28 @@ String buildRosterTemplateCsv(List<RosterMember> roster) {
   return '${lines.join('\r\n')}\r\n';
 }
 
+String buildRosterExportCsv(List<RosterMember> sortedRoster) {
+  String q(Object? v) => '"${(v ?? '').toString().replaceAll('"', '""')}"';
+  final rows = <List<Object?>>[
+    ['ITS', 'Name', 'Department', 'Role', 'Phone', 'Email', 'Sign-in'],
+  ];
+  for (final r in sortedRoster) {
+    final signIn = r.lastSignInAt != null
+        ? 'Signed in ${fmtStamp(r.lastSignInAt)}'
+        : (r.hasPassword ? 'Password set' : 'Not yet');
+    rows.add([
+      r.id,
+      r.name,
+      r.dept,
+      roleLabels[r.role] ?? 'Coordinator',
+      r.phone,
+      r.email,
+      signIn,
+    ]);
+  }
+  return '${rows.map((r) => r.map(q).join(',')).join('\r\n')}\r\n';
+}
+
 String buildBookingsExportCsv(
   List<BookingEntry> entries,
   List<BookingEntry> csvItems,
