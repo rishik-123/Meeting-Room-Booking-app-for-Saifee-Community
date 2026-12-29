@@ -10,6 +10,7 @@ import { ScheduleView } from './components/ScheduleView';
 import { TemplatesView } from './components/TemplatesView';
 import { apiRequest, DEFAULT_API_URL, TOKEN_KEY, URL_KEY } from './services/api';
 import { ACTIVE, addDays, mins, overlap, pd, today } from './utils/dateTime';
+import { DEFAULT_TEMPLATES } from './utils/defaultTemplates';
 
 export function App() {
   const [apiUrl, setApiUrl] = useState(() => localStorage.getItem(URL_KEY) || DEFAULT_API_URL);
@@ -28,6 +29,7 @@ export function App() {
   const [schedules, setSchedules] = useState([]);
   const [roster, setRoster] = useState([]);
   const [got, setGot] = useState(false);
+  const [activeTemplateId, setActiveTemplateId] = useState(null);
   const [slow, setSlow] = useState(false);
 
   const [bookDraft, setBookDraft] = useState(null);
@@ -162,7 +164,32 @@ export function App() {
       [...new Set([...(config.depts || []), ...roster.map((r) => r.dept).filter((d) => d && d.trim().toUpperCase() !== 'N')])],
     [config, roster]
   );
-  const templates = useMemo(() => config.templates || [], [config]);
+  const templates = useMemo(
+    () => (config.templates && config.templates.length > 0 ? config.templates : DEFAULT_TEMPLATES),
+    [config]
+  );
+  const activeTemplate = useMemo(
+    () => templates.find((t) => t.id === activeTemplateId) || null,
+    [templates, activeTemplateId]
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (activeTemplate && activeTemplate.color) {
+      const c = activeTemplate.color;
+      root.style.setProperty('--brand', c);
+      root.style.setProperty('--wood', c);
+      root.style.setProperty('--wood-deep', `color-mix(in srgb, ${c} 55%, #000000)`);
+      root.style.setProperty('--gold', `color-mix(in srgb, ${c} 28%, #ffffff)`);
+      document.body.style.background = `linear-gradient(180deg, color-mix(in srgb, ${c} 24%, var(--paper)) 0%, var(--paper) 460px)`;
+    } else {
+      root.style.removeProperty('--brand');
+      root.style.removeProperty('--wood');
+      root.style.removeProperty('--wood-deep');
+      root.style.removeProperty('--gold');
+      document.body.style.background = '';
+    }
+  }, [activeTemplate]);
 
   const headsOf = useCallback((d) => roster.filter((r) => r.role === 'head' && r.dept === d), [roster]);
   const roomName = useCallback(
@@ -295,7 +322,13 @@ export function App() {
 
   return (
     <div className="shell">
-      <HeaderBanner meUser={meUser} isAdmin={isAdmin} isHead={isHead} onSignOut={() => signOut(false)} />
+      <HeaderBanner
+        meUser={meUser}
+        isAdmin={isAdmin}
+        isHead={isHead}
+        activeTemplate={activeTemplate}
+        onSignOut={() => signOut(false)}
+      />
       {slow && <div className="note">Couldn't reach the booking server. Check your connection.</div>}
 
       {!meUser ? (
@@ -345,11 +378,22 @@ export function App() {
           {effectiveTab === 'templates' && (
             <TemplatesView
               templates={templates}
+              activeTemplate={activeTemplate}
               meUser={meUser}
               isAdmin={isAdmin}
-              onUseTemplate={(tpl) => setBookDraft({ templateId: tpl.id, date })}
-              onSaveTemplate={(tpl) => saveApi('POST', '/api/templates', tpl, 'Template saved')}
-              onDeleteTemplate={(id) => saveApi('DELETE', `/api/templates/${id}`, undefined, 'Template deleted')}
+              onSelectTemplate={(tpl) => setActiveTemplateId(tpl ? tpl.id : null)}
+              onUseTemplate={(tpl) => {
+                setActiveTemplateId(tpl.id);
+                setBookDraft({ templateId: tpl.id, date });
+              }}
+              onSaveTemplate={async (tpl) => {
+                await saveApi('POST', '/api/templates', tpl, 'Template saved');
+                setActiveTemplateId(tpl.id);
+              }}
+              onDeleteTemplate={async (id) => {
+                if (activeTemplateId === id) setActiveTemplateId(null);
+                await saveApi('DELETE', `/api/templates/${id}`, undefined, 'Template deleted');
+              }}
               toast={toast}
             />
           )}
