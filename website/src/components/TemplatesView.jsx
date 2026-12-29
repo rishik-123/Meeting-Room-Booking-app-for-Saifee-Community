@@ -1,0 +1,272 @@
+import React, { useState } from 'react';
+import { ConfirmButton } from './ConfirmButton';
+
+const COLORS = ['#E3B043', '#C0567B', '#D97724', '#2E7D5B', '#3B6FD8', '#7C4DFF'];
+const CATEGORIES = ['General', 'Celebrations & Halls', 'Community & Madrasah', 'Work & Education', 'Custom'];
+
+export function TemplatesView({
+  templates,
+  meUser,
+  isAdmin,
+  onUseTemplate,
+  onSaveTemplate,
+  onDeleteTemplate,
+  toast,
+}) {
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Celebrations & Halls');
+  const [color, setColor] = useState('#C0567B');
+  const [description, setDescription] = useState('');
+  const [fields, setFields] = useState([]);
+  const [newLabel, setNewLabel] = useState('');
+  const [newType, setNewType] = useState('text');
+  const [newOpts, setNewOpts] = useState('');
+  const [newReq, setNewReq] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const grouped = {};
+  for (const t of templates) {
+    const cat = t.category || 'General';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(t);
+  }
+
+  function openNew(cloneFrom) {
+    if (cloneFrom) {
+      setName(`${cloneFrom.name} (Copy)`);
+      setCategory(cloneFrom.category || 'Custom');
+      setColor(cloneFrom.color || '#E3B043');
+      setDescription(cloneFrom.description || '');
+      setFields((cloneFrom.fields || []).map((f) => ({ ...f })));
+    } else {
+      setName('');
+      setCategory('Celebrations & Halls');
+      setColor('#C0567B');
+      setDescription('');
+      setFields([]);
+    }
+    setNewLabel('');
+    setNewType('text');
+    setNewOpts('');
+    setNewReq(false);
+    setBuilderOpen(true);
+  }
+
+  function addField() {
+    const lbl = newLabel.trim();
+    if (!lbl) return toast('Enter a field label.');
+    const id = lbl.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30) + '_' + fields.length;
+    const f = {
+      id,
+      label: lbl,
+      type: newType,
+      required: newReq,
+      ...(newType === 'select'
+        ? { options: newOpts.split(',').map((s) => s.trim()).filter(Boolean) }
+        : {}),
+    };
+    if (newType === 'select' && (!f.options || !f.options.length)) {
+      return toast('Enter comma-separated options for the dropdown.');
+    }
+    setFields([...fields, f]);
+    setNewLabel('');
+    setNewOpts('');
+    setNewReq(false);
+  }
+
+  async function saveTemplate(ev) {
+    ev.preventDefault();
+    if (!name.trim()) return toast('Enter a template name.');
+    setBusy(true);
+    try {
+      await onSaveTemplate({
+        name: name.trim(),
+        category,
+        color,
+        description: description.trim(),
+        fields,
+      });
+      setBuilderOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="shell" style={{ padding: 0, gap: 18 }}>
+      <div className="bar">
+        <h2>Event & Booking Templates</h2>
+        <button className="btn primary" type="button" onClick={() => openNew(null)}>
+          + Create custom template
+        </button>
+      </div>
+      <p className="hint">
+        Choose a template to start a booking (like Marriage Hall, Birthday Bash, Sabak, or Corporate Workshop), or create and personalize your own template.
+      </p>
+
+      {Object.entries(grouped).map(([cat, list]) => (
+        <div key={cat} className="tpl-section">
+          <h3>{cat}</h3>
+          <div className="tpl-grid">
+            {list.map((t) => {
+              const canDel = t.id !== 'blank' && (isAdmin || (t.by && t.by === meUser?.its));
+              return (
+                <div key={t.id} className="tpl-card" onClick={() => onUseTemplate(t)}>
+                  <div className="tpl-preview">
+                    <div className="tpl-bar" style={{ background: t.color || 'var(--brand)' }} />
+                    <div className="tpl-lines">
+                      <span style={{ width: '75%' }} />
+                      <span style={{ width: '55%' }} />
+                      <span style={{ width: '88%' }} />
+                      {(t.fields || []).length > 0 && <span style={{ width: '40%', opacity: 0.6 }} />}
+                    </div>
+                  </div>
+                  <div className="tpl-body">
+                    <strong>{t.name}</strong>
+                    <small>{t.description || `${(t.fields || []).length} custom fields`}</small>
+                  </div>
+                  <div className="tpl-foot" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      className="btn small"
+                      type="button"
+                      onClick={() => openNew(t)}
+                      title="Personalize a copy of this template"
+                    >
+                      Customize
+                    </button>
+                    {canDel && (
+                      <ConfirmButton
+                        label="Delete"
+                        onConfirm={() => onDeleteTemplate(t.id)}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {builderOpen && (
+        <div className="card">
+          <h3>Create Personalized Template</h3>
+          <form className="form" onSubmit={saveTemplate}>
+            <label className="grow">
+              Template Name
+              <input
+                type="text"
+                maxLength={60}
+                placeholder="e.g. Engagement Ceremony / Seminar"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label>
+              Category
+              <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Accent Color
+              <select value={color} onChange={(e) => setColor(e.target.value)}>
+                {COLORS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label style={{ flex: '1 1 100%' }}>
+              Description
+              <input
+                type="text"
+                maxLength={160}
+                placeholder="Short description of when to use this template"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+
+            <div style={{ flex: '1 1 100%', borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+              <strong>Custom Form Fields ({fields.length})</strong>
+              {fields.map((f, idx) => (
+                <div key={f.id} className="item">
+                  <span className="grow">
+                    <strong>{f.label}</strong> · {f.type}
+                    {f.required ? ' · required' : ''}
+                    {f.options ? ` (${f.options.join(', ')})` : ''}
+                  </span>
+                  <button
+                    className="btn small danger"
+                    type="button"
+                    onClick={() => setFields(fields.filter((_, i) => i !== idx))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <div className="form" style={{ marginTop: 8 }}>
+                <label className="grow">
+                  Field label
+                  <input
+                    type="text"
+                    placeholder="e.g. Catering style / Guest VIPs"
+                    value={newLabel}
+                    onChange={(e) => setNewLabel(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Type
+                  <select value={newType} onChange={(e) => setNewType(e.target.value)}>
+                    <option value="text">Text</option>
+                    <option value="number">Number</option>
+                    <option value="select">Dropdown</option>
+                    <option value="checkbox">Checkbox</option>
+                  </select>
+                </label>
+                {newType === 'select' && (
+                  <label className="grow">
+                    Options (comma separated)
+                    <input
+                      type="text"
+                      placeholder="Veg, Non-Veg, Both"
+                      value={newOpts}
+                      onChange={(e) => setNewOpts(e.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="check" style={{ flex: '0 0 auto' }}>
+                  <input
+                    type="checkbox"
+                    checked={newReq}
+                    onChange={(e) => setNewReq(e.target.checked)}
+                  />
+                  Required
+                </label>
+                <button className="btn" type="button" onClick={addField}>
+                  + Add field
+                </button>
+              </div>
+            </div>
+
+            <div className="actions" style={{ flex: '1 1 100%', marginTop: 8 }}>
+              <button className="btn" type="button" onClick={() => setBuilderOpen(false)}>
+                Cancel
+              </button>
+              <button className="btn primary" type="submit" disabled={busy}>
+                {busy ? 'Saving…' : 'Save template'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </section>
+  );
+}

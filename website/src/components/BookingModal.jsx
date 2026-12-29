@@ -8,6 +8,7 @@ export function BookingModal({
   activeRooms,
   slots,
   depts,
+  templates = [],
   meUser,
   isAdmin,
   canUseRoom,
@@ -26,6 +27,8 @@ export function BookingModal({
   const [dept, setDept] = useState('');
   const [people, setPeople] = useState('');
   const [reason, setReason] = useState('');
+  const [templateId, setTemplateId] = useState('blank');
+  const [customValues, setCustomValues] = useState({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -50,6 +53,8 @@ export function BookingModal({
       setDept(initDept);
       setPeople(draft?.people || '');
       setReason(draft?.reason || '');
+      setTemplateId(draft?.templateId || templates[0]?.id || 'blank');
+      setCustomValues({});
       setErr('');
       if (!el.open) el.showModal();
     } else if (el.open) {
@@ -63,6 +68,8 @@ export function BookingModal({
   const selectedRoom = availableRooms.find((r) => r.id === roomId);
   const hasPlan = selectedRoom && Array.isArray(selectedRoom.map) && selectedRoom.map.length > 2;
   const deptLocked = !isAdmin && meUser?.dept && depts.includes(meUser.dept);
+  const selectedTemplate = templates.find((t) => t.id === templateId) || templates[0] || null;
+  const tplFields = selectedTemplate?.fields || [];
 
   async function handleSubmit(ev) {
     ev.preventDefault();
@@ -86,6 +93,23 @@ export function BookingModal({
       if (room.capacity && ppl > room.capacity) {
         return setErr(`${room.name} seats ${room.capacity}. Choose a larger room or fewer people.`);
       }
+      for (const f of tplFields) {
+        if (f.required && !String(customValues[f.label] ?? '').trim()) {
+          return setErr(`Please fill in "${f.label}".`);
+        }
+      }
+    }
+
+    const customFieldsPayload = {};
+    if (effKind === 'booking') {
+      for (const f of tplFields) {
+        const val = customValues[f.label];
+        if (f.type === 'checkbox') {
+          customFieldsPayload[f.label] = val ? 'Yes' : 'No';
+        } else if (val !== undefined && String(val).trim() !== '') {
+          customFieldsPayload[f.label] = String(val).trim();
+        }
+      }
     }
 
     setBusy(true);
@@ -100,6 +124,13 @@ export function BookingModal({
         dept,
         people: ppl,
         reason: rsn,
+        ...(effKind === 'booking' && selectedTemplate
+          ? {
+              templateId: selectedTemplate.id,
+              templateName: selectedTemplate.name,
+              customFields: customFieldsPayload,
+            }
+          : {}),
       });
       onClose();
     } catch (e) {
@@ -192,10 +223,78 @@ export function BookingModal({
               </label>
             </>
           )}
+          {isBooking && templates.length > 0 && (
+            <label className="full">
+              Event Template
+              <select
+                value={templateId}
+                onChange={(e) => {
+                  setTemplateId(e.target.value);
+                  setCustomValues({});
+                }}
+              >
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.category || 'General'})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="full">
-            <span>{isBooking ? 'Reason for the meeting' : 'Label shown on the schedule'}</span>
+            <span>{isBooking ? 'Event / Meeting Title & Reason' : 'Label shown on the schedule'}</span>
             <textarea maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
+          {isBooking &&
+            tplFields.map((f) => {
+              if (f.type === 'checkbox') {
+                return (
+                  <label key={f.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(customValues[f.label])}
+                      onChange={(e) =>
+                        setCustomValues((prev) => ({ ...prev, [f.label]: e.target.checked }))
+                      }
+                    />
+                    {f.label}
+                  </label>
+                );
+              }
+              if (f.type === 'select') {
+                return (
+                  <label key={f.id} className="full">
+                    {f.label}
+                    <select
+                      value={customValues[f.label] || ''}
+                      onChange={(e) =>
+                        setCustomValues((prev) => ({ ...prev, [f.label]: e.target.value }))
+                      }
+                    >
+                      <option value="">Select…</option>
+                      {(f.options || []).map((opt) => (
+                        <option key={opt} value={opt}>
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              }
+              return (
+                <label key={f.id} className="full">
+                  {f.label}
+                  {f.required ? ' *' : ''}
+                  <input
+                    type={f.type === 'number' ? 'number' : 'text'}
+                    value={customValues[f.label] || ''}
+                    onChange={(e) =>
+                      setCustomValues((prev) => ({ ...prev, [f.label]: e.target.value }))
+                    }
+                  />
+                </label>
+              );
+            })}
         </div>
 
         {hasPlan && (

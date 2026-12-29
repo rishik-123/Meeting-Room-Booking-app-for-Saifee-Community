@@ -93,6 +93,19 @@ export function DetailModal({
                   <dd>{item.people}</dd>
                 </>
               )}
+              {item.templateName && (
+                <>
+                  <dt>Template</dt>
+                  <dd>{item.templateName}</dd>
+                </>
+              )}
+              {item.customFields &&
+                Object.entries(item.customFields).map(([k, v]) => (
+                  <React.Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd>{String(v)}</dd>
+                  </React.Fragment>
+                ))}
             </>
           ) : (
             <>

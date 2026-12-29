@@ -7,6 +7,7 @@ import { GateView } from './components/GateView';
 import { HeaderBanner, SectionTabs } from './components/HeaderBanner';
 import { RequestsView } from './components/RequestsView';
 import { ScheduleView } from './components/ScheduleView';
+import { TemplatesView } from './components/TemplatesView';
 import { apiRequest, DEFAULT_API_URL, TOKEN_KEY, URL_KEY } from './services/api';
 import { ACTIVE, addDays, mins, overlap, pd, today } from './utils/dateTime';
 
@@ -17,7 +18,7 @@ export function App() {
   const [date, setDate] = useState(today());
   const [tab, setTab] = useState(() => {
     const h = window.location.hash.slice(1);
-    return ['schedule', 'requests', 'approvals', 'admin'].includes(h) ? h : 'schedule';
+    return ['schedule', 'templates', 'requests', 'approvals', 'admin'].includes(h) ? h : 'schedule';
   });
 
   const [rooms, setRooms] = useState([]);
@@ -130,7 +131,7 @@ export function App() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.slice(1);
-      if (['schedule', 'requests', 'approvals', 'admin'].includes(h)) setTab(h);
+      if (['schedule', 'templates', 'requests', 'approvals', 'admin'].includes(h)) setTab(h);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -161,6 +162,7 @@ export function App() {
       [...new Set([...(config.depts || []), ...roster.map((r) => r.dept).filter((d) => d && d.trim().toUpperCase() !== 'N')])],
     [config, roster]
   );
+  const templates = useMemo(() => config.templates || [], [config]);
 
   const headsOf = useCallback((d) => roster.filter((r) => r.role === 'head' && r.dept === d), [roster]);
   const roomName = useCallback(
@@ -340,6 +342,18 @@ export function App() {
             />
           )}
 
+          {effectiveTab === 'templates' && (
+            <TemplatesView
+              templates={templates}
+              meUser={meUser}
+              isAdmin={isAdmin}
+              onUseTemplate={(tpl) => setBookDraft({ templateId: tpl.id, date })}
+              onSaveTemplate={(tpl) => saveApi('POST', '/api/templates', tpl, 'Template saved')}
+              onDeleteTemplate={(id) => saveApi('DELETE', `/api/templates/${id}`, undefined, 'Template deleted')}
+              toast={toast}
+            />
+          )}
+
           {effectiveTab === 'requests' && (
             <RequestsView
               entries={entries}
@@ -393,6 +407,7 @@ export function App() {
             activeRooms={activeRooms}
             slots={slots}
             depts={depts}
+            templates={templates}
             meUser={meUser}
             isAdmin={isAdmin}
             canUseRoom={canUseRoom}

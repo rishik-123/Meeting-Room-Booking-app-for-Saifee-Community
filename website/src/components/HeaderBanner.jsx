@@ -13,7 +13,7 @@ export function HeaderBanner({ meUser, isAdmin, isHead, onSignOut }) {
         <img className="logo" src="/logo.svg" alt="Madrasah Hamidiyah Marol logo" />
         <div>
           <h1>Madrasah Hamidiyah Meeting Room Booking App</h1>
-          <p>Pick a free slot to request a room. An admin approves first, then your department head.</p>
+          <p>Pick a template or free slot to book a room or hall for any event.</p>
         </div>
       </div>
       <span className="role">{roleLabel}</span>
@@ -29,6 +29,7 @@ export function HeaderBanner({ meUser, isAdmin, isHead, onSignOut }) {
 export function SectionTabs({ tab, setTab, isAdmin, pendingCount }) {
   const tabs = [
     { id: 'schedule', label: 'Schedule' },
+    { id: 'templates', label: 'Templates' },
     { id: 'requests', label: 'My requests' },
     { id: 'approvals', label: 'Approvals', badge: pendingCount },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin' }] : []),
