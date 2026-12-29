@@ -1,19 +1,23 @@
 import React from 'react';
 
-export function HeaderBanner({ meUser, isAdmin, isHead, onSignOut }) {
+export function HeaderBanner({ meUser, isAdmin, isHead, activeTemplate, onSignOut }) {
   const roleLabel = !meUser
     ? 'Not signed in'
     : `${meUser.name ? `${meUser.name} · ` : ''}${
         isAdmin ? 'Admin' : isHead ? `Head · ${meUser.dept}` : `Coordinator${meUser.dept ? ` · ${meUser.dept}` : ''}`
       }`;
 
+  const title = activeTemplate?.name?.trim() || 'Room & Hall Booking App';
+  const subtitle =
+    activeTemplate?.description?.trim() || 'Pick a template or free slot to book a room or hall for any event.';
+
   return (
-    <header className="top">
+    <header className="top" style={{ transition: 'background 0.25s ease, border-color 0.25s ease' }}>
       <div className="brand">
-        <img className="logo" src="/logo.svg" alt="Madrasah Hamidiyah Marol logo" />
+        <img className="logo" src="/logo.svg" alt="Booking App logo" />
         <div>
-          <h1>Madrasah Hamidiyah Meeting Room Booking App</h1>
-          <p>Pick a template or free slot to book a room or hall for any event.</p>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
         </div>
       </div>
       <span className="role">{roleLabel}</span>
