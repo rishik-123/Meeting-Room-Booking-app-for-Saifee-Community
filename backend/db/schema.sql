@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS rooms (
 CREATE TABLE IF NOT EXISTS app_config (
   id TEXT PRIMARY KEY DEFAULT 'main',
   slots_json JSONB NOT NULL DEFAULT '[]'::jsonb,
-  depts_json JSONB NOT NULL DEFAULT '[]'::jsonb
+  depts_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  templates_json JSONB NOT NULL DEFAULT '[]'::jsonb
 );
 
 CREATE TABLE IF NOT EXISTS roster (
@@ -58,7 +59,10 @@ CREATE TABLE IF NOT EXISTS entries (
   rej_note TEXT,
   rej_stage TEXT,
   cancel_by CHAR(8),
-  cancel_at BIGINT
+  cancel_at BIGINT,
+  template_id TEXT,
+  template_name TEXT,
+  custom_fields JSONB DEFAULT '{}'::jsonb
 );
 
 CREATE INDEX IF NOT EXISTS idx_entries_date ON entries(date);
