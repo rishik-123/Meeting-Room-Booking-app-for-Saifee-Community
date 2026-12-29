@@ -100,9 +100,71 @@ const DEFAULT_ROSTER = [
   },
 ];
 
+const DEFAULT_TEMPLATES = [
+  {
+    id: 'blank',
+    name: 'Blank Booking',
+    category: 'General',
+    color: '#E3B043',
+    description: 'Standard room or hall booking request.',
+    fields: [],
+  },
+  {
+    id: 'marriage-hall',
+    name: 'Marriage Hall Booking',
+    category: 'Celebrations & Halls',
+    color: '#C0567B',
+    description: 'Wedding reception, nikah, or walima hall reservation.',
+    fields: [
+      { id: 'couple_names', label: 'Bride / Groom Names', type: 'text', required: true },
+      { id: 'catering', label: 'Catering / Dining Arrangement', type: 'select', options: ['In-house Catering', 'External Caterer', 'No Catering'] },
+      { id: 'stage_decor', label: 'Stage & Floral Decor Needed', type: 'checkbox' },
+      { id: 'sound_mic', label: 'Sound System & Microphones', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'birthday-bash',
+    name: 'Birthday Party / Bash',
+    category: 'Celebrations & Halls',
+    color: '#D97724',
+    description: 'Birthday celebration with theme, cake, and entertainment setup.',
+    fields: [
+      { id: 'celebrant', label: 'Birthday Person & Age', type: 'text', required: true },
+      { id: 'theme', label: 'Party Theme / Decor Notes', type: 'text' },
+      { id: 'cake_refreshments', label: 'Cake & Refreshments Table', type: 'checkbox' },
+      { id: 'music_av', label: 'Music / Projector Setup', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'madrasah-sabak',
+    name: 'Madrasah / Sabak Session',
+    category: 'Community & Madrasah',
+    color: '#2E7D5B',
+    description: 'Religious class, sabak, or community educational session.',
+    fields: [
+      { id: 'speaker', label: 'Ustad / Speaker Name', type: 'text', required: true },
+      { id: 'topic', label: 'Subject / Kitab', type: 'text' },
+      { id: 'av_needed', label: 'Mic / Whiteboard Needed', type: 'checkbox' },
+    ],
+  },
+  {
+    id: 'corporate-conference',
+    name: 'Corporate Conference / Workshop',
+    category: 'Work & Education',
+    color: '#3B6FD8',
+    description: 'Business meeting, seminar, or team training workshop.',
+    fields: [
+      { id: 'org_name', label: 'Organization / Team', type: 'text', required: true },
+      { id: 'equipment', label: 'AV & Equipment', type: 'select', options: ['Projector + Screen', 'Whiteboard Only', 'Video Conferencing', 'None'] },
+      { id: 'tea_lunch', label: 'Tea / Lunch Break Setup', type: 'checkbox' },
+    ],
+  },
+];
+
 module.exports = {
   DEFAULT_ROOMS,
   DEFAULT_SLOTS,
   DEFAULT_DEPTS,
   DEFAULT_ROSTER,
+  DEFAULT_TEMPLATES,
 };
