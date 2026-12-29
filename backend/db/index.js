@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
-const { DEFAULT_ROOMS, DEFAULT_SLOTS, DEFAULT_DEPTS, DEFAULT_ROSTER } = require('./seed');
+const { DEFAULT_ROOMS, DEFAULT_SLOTS, DEFAULT_DEPTS, DEFAULT_ROSTER, DEFAULT_TEMPLATES } = require('./seed');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'db.json');
@@ -15,7 +15,7 @@ function loadLocal() {
   if (!fs.existsSync(DATA_FILE)) {
     const init = {
       rooms: DEFAULT_ROOMS,
-      config: { slots: DEFAULT_SLOTS, depts: DEFAULT_DEPTS },
+      config: { slots: DEFAULT_SLOTS, depts: DEFAULT_DEPTS, templates: DEFAULT_TEMPLATES },
       roster: DEFAULT_ROSTER,
       sessions: [],
       entries: [],
@@ -55,6 +55,10 @@ async function initDb() {
       await pool.query('ALTER TABLE blocks ADD COLUMN IF NOT EXISTS end_time CHAR(5)');
       await pool.query("ALTER TABLE roster ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT ''");
       await pool.query("ALTER TABLE roster ADD COLUMN IF NOT EXISTS email TEXT DEFAULT ''");
+      await pool.query("ALTER TABLE app_config ADD COLUMN IF NOT EXISTS templates_json JSONB NOT NULL DEFAULT '[]'::jsonb");
+      await pool.query('ALTER TABLE entries ADD COLUMN IF NOT EXISTS template_id TEXT');
+      await pool.query('ALTER TABLE entries ADD COLUMN IF NOT EXISTS template_name TEXT');
+      await pool.query("ALTER TABLE entries ADD COLUMN IF NOT EXISTS custom_fields JSONB DEFAULT '{}'::jsonb");
       usePg = true;
       await seedPg();
       console.log('Connected to PostgreSQL database.');
@@ -151,8 +155,14 @@ async function readStatePg(clientOrPool = pool) {
       map: r.map_json || [],
     })),
     config: cfg.rows[0]
-      ? { slots: cfg.rows[0].slots_json || [], depts: cfg.rows[0].depts_json || [] }
-      : { slots: [], depts: [] },
+      ? {
+          slots: cfg.rows[0].slots_json || [],
+          depts: cfg.rows[0].depts_json || [],
+          templates: (cfg.rows[0].templates_json && cfg.rows[0].templates_json.length)
+            ? cfg.rows[0].templates_json
+            : DEFAULT_TEMPLATES,
+        }
+      : { slots: [], depts: [], templates: DEFAULT_TEMPLATES },
     roster: roster.rows.map((p) => ({
       id: p.its,
       name: p.name,
@@ -194,6 +204,9 @@ async function readStatePg(clientOrPool = pool) {
       rejStage: e.rej_stage,
       cancelBy: e.cancel_by,
       cancelAt: e.cancel_at ? Number(e.cancel_at) : null,
+      templateId: e.template_id || null,
+      templateName: e.template_name || null,
+      customFields: e.custom_fields || {},
     })),
     blocks: blocks.rows.map((b) => ({
       id: b.id,

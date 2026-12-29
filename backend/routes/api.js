@@ -118,6 +118,11 @@ router.post('/entries', requireAuth, async (req, res) => {
   const reason = String(req.body.reason || '').trim().slice(0, 300);
   const people = parseInt(req.body.people, 10) || 0;
   const dept = isAdmin ? String(req.body.dept || '').trim() : req.user.dept || String(req.body.dept || '').trim();
+  const templateId = req.body.templateId ? String(req.body.templateId).trim().slice(0, 60) : null;
+  const templateName = req.body.templateName ? String(req.body.templateName).trim().slice(0, 80) : null;
+  const customFields = (req.body.customFields && typeof req.body.customFields === 'object' && !Array.isArray(req.body.customFields))
+    ? req.body.customFields
+    : {};
 
   if (!roomId) return res.status(400).json({ error: 'Choose a room.' });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayStr()) {
@@ -169,6 +174,9 @@ router.post('/entries', requireAuth, async (req, res) => {
               title: '',
               people,
               dept,
+              templateId,
+              templateName,
+              customFields,
               ...(isAdmin
                 ? {
                     adminBy: req.user.id,
@@ -198,8 +206,8 @@ router.post('/entries', requireAuth, async (req, res) => {
 
       if (ctx.isPg) {
         await ctx.client.query(
-          `INSERT INTO entries (id, kind, status, room, date, start_time, end_time, by_its, at_ts, reason, title, people, dept, admin_by, admin_at, admin_note, head_by, head_at, head_note)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+          `INSERT INTO entries (id, kind, status, room, date, start_time, end_time, by_its, at_ts, reason, title, people, dept, admin_by, admin_at, admin_note, head_by, head_at, head_note, template_id, template_name, custom_fields)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
           [
             doc.id,
             doc.kind,
@@ -220,6 +228,9 @@ router.post('/entries', requireAuth, async (req, res) => {
             doc.headBy || null,
             doc.headAt || null,
             doc.headNote || null,
+            doc.templateId || null,
+            doc.templateName || null,
+            JSON.stringify(doc.customFields || {}),
           ]
         );
       } else {
@@ -418,15 +429,100 @@ router.delete('/rooms/:id', requireAuth, requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Admin: Config (slots, depts)
+// Templates: any authenticated user can save/personalize event templates
+router.post('/templates', requireAuth, async (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 60);
+  const category = String(req.body.category || 'Custom').trim().slice(0, 40);
+  const color = String(req.body.color || '#E3B043').trim().slice(0, 20);
+  const description = String(req.body.description || '').trim().slice(0, 160);
+  const rawFields = Array.isArray(req.body.fields) ? req.body.fields : [];
+  if (!name) return res.status(400).json({ error: 'Enter a template name.' });
+
+  const fields = rawFields
+    .map((f, idx) => ({
+      id: String(f.id || `f_${idx}`).replace(/[^a-zA-Z0-9_]/g, '').slice(0, 40) || `f_${idx}`,
+      label: String(f.label || '').trim().slice(0, 80),
+      type: ['text', 'number', 'select', 'checkbox'].includes(f.type) ? f.type : 'text',
+      required: Boolean(f.required),
+      ...(Array.isArray(f.options)
+        ? { options: f.options.map((o) => String(o).trim()).filter(Boolean) }
+        : {}),
+    }))
+    .filter((f) => f.label);
+
+  const tpl = await withTransaction(async (state, ctx) => {
+    const existingList =
+      Array.isArray(state.config.templates) && state.config.templates.length
+        ? state.config.templates
+        : require('../db/seed').DEFAULT_TEMPLATES;
+    const id = req.body.id ? String(req.body.id).trim().slice(0, 50) : slug(name) + '-' + crypto.randomBytes(2).toString('hex');
+    const doc = {
+      id,
+      name,
+      category,
+      color,
+      description,
+      fields,
+      by: req.user.id,
+    };
+    const idx = existingList.findIndex((t) => t.id === id);
+    const nextList = idx >= 0 ? existingList.map((t, i) => (i === idx ? doc : t)) : [...existingList, doc];
+    state.config.templates = nextList;
+
+    if (ctx.isPg) {
+      await ctx.client.query(
+        "UPDATE app_config SET templates_json = $1 WHERE id = 'main'",
+        [JSON.stringify(nextList)]
+      );
+    } else {
+      ctx.commitLocal();
+    }
+    return doc;
+  });
+  res.status(201).json(tpl);
+});
+
+router.delete('/templates/:id', requireAuth, async (req, res) => {
+  const id = req.params.id;
+  if (id === 'blank') return res.status(400).json({ error: 'Blank template cannot be removed.' });
+  await withTransaction(async (state, ctx) => {
+    const existingList =
+      Array.isArray(state.config.templates) && state.config.templates.length
+        ? state.config.templates
+        : require('../db/seed').DEFAULT_TEMPLATES;
+    const target = existingList.find((t) => t.id === id);
+    if (!target) return;
+    if (req.user.role !== 'admin' && target.by && target.by !== req.user.id) {
+      throw { status: 403, message: 'You can only delete templates you created.' };
+    }
+    const nextList = existingList.filter((t) => t.id !== id);
+    state.config.templates = nextList;
+    if (ctx.isPg) {
+      await ctx.client.query(
+        "UPDATE app_config SET templates_json = $1 WHERE id = 'main'",
+        [JSON.stringify(nextList)]
+      );
+    } else {
+      ctx.commitLocal();
+    }
+  });
+  res.json({ ok: true });
+});
+
+// Admin: Config (slots, depts, templates)
 router.patch('/config', requireAuth, requireAdmin, async (req, res) => {
   const cfg = await withTransaction(async (state, ctx) => {
     if (Array.isArray(req.body.slots)) state.config.slots = req.body.slots;
     if (Array.isArray(req.body.depts)) state.config.depts = req.body.depts;
+    if (Array.isArray(req.body.templates)) state.config.templates = req.body.templates;
     if (ctx.isPg) {
       await ctx.client.query(
-        "UPDATE app_config SET slots_json = $1, depts_json = $2 WHERE id = 'main'",
-        [JSON.stringify(state.config.slots), JSON.stringify(state.config.depts)]
+        "UPDATE app_config SET slots_json = $1, depts_json = $2, templates_json = $3 WHERE id = 'main'",
+        [
+          JSON.stringify(state.config.slots),
+          JSON.stringify(state.config.depts),
+          JSON.stringify(state.config.templates || []),
+        ]
       );
     } else {
       ctx.commitLocal();
