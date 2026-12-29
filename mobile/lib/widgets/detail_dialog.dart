@@ -191,6 +191,9 @@ class _DetailDialogState extends State<_DetailDialog> {
                 _factRow('Reason', it.reason.isNotEmpty ? it.reason : it.title),
                 if (it.dept.isNotEmpty) _factRow('Department', it.dept),
                 if (it.people > 0) _factRow('People', '${it.people}'),
+                if (it.templateName != null && it.templateName!.isNotEmpty)
+                  _factRow('Template', it.templateName!),
+                ...it.customFields.entries.map((e) => _factRow(e.key, '${e.value}')),
               ] else
                 _factRow('Label', it.title.isNotEmpty ? it.title : it.reason),
               if (it.src == 'csv')

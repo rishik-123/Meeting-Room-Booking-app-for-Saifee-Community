@@ -27,6 +27,7 @@ class AppState extends ChangeNotifier {
   List<RoomModel> rooms = [];
   List<TimeSlot> configSlots = [];
   List<String> configDepts = [];
+  List<BookingTemplate> templates = [];
   List<BookingEntry> entries = [];
   List<DayBlock> blocks = [];
   List<ScheduleBatch> schedules = [];
@@ -151,6 +152,10 @@ class AppState extends ChangeNotifier {
           .map(TimeSlot.fromJson)
           .toList();
       configDepts = ((cfg['depts'] as List?) ?? []).map((e) => e.toString()).toList();
+      templates = ((cfg['templates'] as List?) ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(BookingTemplate.fromJson)
+          .toList();
       entries = ((data['entries'] as List?) ?? [])
           .whereType<Map<String, dynamic>>()
           .map(BookingEntry.fromJson)
@@ -175,7 +180,7 @@ class AppState extends ChangeNotifier {
         myDept = me.first.dept;
         myRole = me.first.role;
       }
-      if (tabIndex == 3 && !isAdmin) tabIndex = 0;
+      if (tabIndex == 4 && !isAdmin) tabIndex = 0;
       errorMessage = null;
     } catch (e) {
       if (e is ApiException && e.status == 401) {
@@ -195,7 +200,7 @@ class AppState extends ChangeNotifier {
   }
 
   void setTab(int idx) {
-    tabIndex = (idx == 3 && !isAdmin) ? 0 : idx;
+    tabIndex = (idx == 4 && !isAdmin) ? 0 : idx;
     notifyListeners();
   }
 

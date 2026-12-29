@@ -13,6 +13,7 @@ Future<void> showBookingDialog(
   String? date,
   String? start,
   String? end,
+  String? templateId,
 }) async {
   final rooms = state.activeRooms.where(state.canUseRoom).toList();
   final sl = state.slots;
@@ -33,6 +34,7 @@ Future<void> showBookingDialog(
       initialDate: date,
       initialStart: start,
       initialEnd: end,
+      initialTemplateId: templateId,
     ),
   );
 }
@@ -45,6 +47,7 @@ class _BookingDialog extends StatefulWidget {
   final String? initialDate;
   final String? initialStart;
   final String? initialEnd;
+  final String? initialTemplateId;
 
   const _BookingDialog({
     required this.state,
@@ -54,6 +57,7 @@ class _BookingDialog extends StatefulWidget {
     this.initialDate,
     this.initialStart,
     this.initialEnd,
+    this.initialTemplateId,
   });
 
   @override
@@ -67,6 +71,8 @@ class _BookingDialogState extends State<_BookingDialog> {
   late String _start;
   late String _end;
   late String _dept;
+  late String _templateId;
+  final Map<String, dynamic> _customValues = {};
   final _peopleCtrl = TextEditingController();
   final _reasonCtrl = TextEditingController();
   String _err = '';
@@ -99,6 +105,10 @@ class _BookingDialogState extends State<_BookingDialog> {
     } else {
       _dept = '';
     }
+    final tpls = widget.state.templates;
+    _templateId = (widget.initialTemplateId != null && tpls.any((t) => t.id == widget.initialTemplateId))
+        ? widget.initialTemplateId!
+        : (tpls.isNotEmpty ? tpls.first.id : 'blank');
   }
 
   @override
@@ -159,6 +169,28 @@ class _BookingDialogState extends State<_BookingDialog> {
         setState(() => _err = '${room.name} seats ${room.capacity}. Choose a larger room or fewer people.');
         return;
       }
+      final selTpl = _selectedTemplate();
+      if (selTpl != null) {
+        for (final f in selTpl.fields) {
+          if (f.requiredField && (_customValues[f.label]?.toString().trim().isEmpty ?? true)) {
+            setState(() => _err = 'Please fill in "${f.label}".');
+            return;
+          }
+        }
+      }
+    }
+
+    final selTpl = _selectedTemplate();
+    final customPayload = <String, dynamic>{};
+    if (isBooking && selTpl != null) {
+      for (final f in selTpl.fields) {
+        final v = _customValues[f.label];
+        if (f.type == 'checkbox') {
+          customPayload[f.label] = v == true ? 'Yes' : 'No';
+        } else if (v != null && v.toString().trim().isNotEmpty) {
+          customPayload[f.label] = v.toString().trim();
+        }
+      }
     }
 
     setState(() {
@@ -176,6 +208,9 @@ class _BookingDialogState extends State<_BookingDialog> {
         reason: reason,
         dept: isBooking ? _dept : '',
         people: isBooking ? people : 0,
+        templateId: isBooking ? selTpl?.id : null,
+        templateName: isBooking ? selTpl?.name : null,
+        customFields: isBooking ? customPayload : null,
       );
       widget.state.setDate(_date);
       await widget.state.refreshState(silent: true);
@@ -202,6 +237,12 @@ class _BookingDialogState extends State<_BookingDialog> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  BookingTemplate? _selectedTemplate() {
+    final tpls = widget.state.templates;
+    if (tpls.isEmpty) return null;
+    return tpls.firstWhere((t) => t.id == _templateId, orElse: () => tpls.first);
   }
 
   @override
@@ -350,16 +391,74 @@ class _BookingDialogState extends State<_BookingDialog> {
                   ],
                 ),
               ],
+              if (isBooking && widget.state.templates.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedTemplate()?.id,
+                  decoration: const InputDecoration(labelText: 'Event Template'),
+                  items: widget.state.templates
+                      .map((t) => DropdownMenuItem(
+                            value: t.id,
+                            child: Text('${t.name} (${t.category})', overflow: TextOverflow.ellipsis),
+                          ))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() {
+                        _templateId = v;
+                        _customValues.clear();
+                      });
+                    }
+                  },
+                ),
+              ],
               const SizedBox(height: 10),
               TextField(
                 controller: _reasonCtrl,
                 maxLines: 2,
                 maxLength: 300,
                 decoration: InputDecoration(
-                  labelText: isBooking ? 'Reason for the meeting' : 'Label shown on the schedule',
+                  labelText: isBooking ? 'Event / Meeting Title & Reason' : 'Label shown on the schedule',
                   counterText: '',
                 ),
               ),
+              if (isBooking && (_selectedTemplate()?.fields.isNotEmpty ?? false)) ...[
+                ..._selectedTemplate()!.fields.map((f) {
+                  if (f.type == 'checkbox') {
+                    return CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _customValues[f.label] == true,
+                      title: Text(f.label, style: const TextStyle(fontSize: 13)),
+                      onChanged: (v) => setState(() => _customValues[f.label] = v ?? false),
+                    );
+                  }
+                  if (f.type == 'select') {
+                    final cur = _customValues[f.label]?.toString();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: DropdownButtonFormField<String>(
+                        initialValue: (cur != null && f.options.contains(cur)) ? cur : null,
+                        decoration: InputDecoration(labelText: f.label),
+                        items: f.options
+                            .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+                            .toList(),
+                        onChanged: (v) => setState(() => _customValues[f.label] = v ?? ''),
+                      ),
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: TextFormField(
+                      initialValue: _customValues[f.label]?.toString() ?? '',
+                      keyboardType: f.type == 'number' ? TextInputType.number : TextInputType.text,
+                      decoration: InputDecoration(
+                        labelText: '${f.label}${f.requiredField ? ' *' : ''}',
+                      ),
+                      onChanged: (v) => _customValues[f.label] = v,
+                    ),
+                  );
+                }),
+              ],
               if (hasPlan) ...[
                 const SizedBox(height: 10),
                 FloorPlanView(

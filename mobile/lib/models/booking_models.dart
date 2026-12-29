@@ -57,6 +57,71 @@ class TimeSlot {
   Map<String, dynamic> toJson() => {'start': start, 'end': end};
 }
 
+class TemplateField {
+  final String id;
+  final String label;
+  final String type; // text | number | select | checkbox
+  final bool requiredField;
+  final List<String> options;
+
+  const TemplateField({
+    required this.id,
+    required this.label,
+    required this.type,
+    this.requiredField = false,
+    this.options = const [],
+  });
+
+  factory TemplateField.fromJson(Map<String, dynamic> j) => TemplateField(
+        id: j['id']?.toString() ?? '',
+        label: j['label']?.toString() ?? '',
+        type: j['type']?.toString() ?? 'text',
+        requiredField: j['required'] == true,
+        options: ((j['options'] as List?) ?? []).map((e) => e.toString()).toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'type': type,
+        'required': requiredField,
+        if (options.isNotEmpty) 'options': options,
+      };
+}
+
+class BookingTemplate {
+  final String id;
+  final String name;
+  final String category;
+  final String color;
+  final String description;
+  final List<TemplateField> fields;
+  final String? by;
+
+  const BookingTemplate({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.color,
+    this.description = '',
+    this.fields = const [],
+    this.by,
+  });
+
+  factory BookingTemplate.fromJson(Map<String, dynamic> j) => BookingTemplate(
+        id: j['id']?.toString() ?? '',
+        name: j['name']?.toString() ?? '',
+        category: j['category']?.toString() ?? 'General',
+        color: j['color']?.toString() ?? '#E3B043',
+        description: j['description']?.toString() ?? '',
+        fields: ((j['fields'] as List?) ?? [])
+            .whereType<Map<String, dynamic>>()
+            .map(TemplateField.fromJson)
+            .toList(),
+        by: j['by']?.toString(),
+      );
+}
+
 class RosterMember {
   final String id; // 8-digit ITS
   final String name;
@@ -122,6 +187,9 @@ class BookingEntry {
   final String? schedId;
   final int? csvIdx;
   final String? schedName;
+  final String? templateId;
+  final String? templateName;
+  final Map<String, dynamic> customFields;
 
   const BookingEntry({
     required this.id,
@@ -153,6 +221,9 @@ class BookingEntry {
     this.schedId,
     this.csvIdx,
     this.schedName,
+    this.templateId,
+    this.templateName,
+    this.customFields = const {},
   });
 
   String get state => kind == 'booking' ? status : kind;
@@ -184,6 +255,11 @@ class BookingEntry {
         cancelBy: j['cancelBy']?.toString(),
         cancelAt: (j['cancelAt'] as num?)?.toInt(),
         src: 'entry',
+        templateId: j['templateId']?.toString(),
+        templateName: j['templateName']?.toString(),
+        customFields: j['customFields'] is Map
+            ? Map<String, dynamic>.from(j['customFields'] as Map)
+            : const {},
       );
 }
 

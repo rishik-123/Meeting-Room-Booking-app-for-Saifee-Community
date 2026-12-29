@@ -4,6 +4,7 @@ import 'screens/approvals_screen.dart';
 import 'screens/gate_screen.dart';
 import 'screens/requests_screen.dart';
 import 'screens/schedule_screen.dart';
+import 'screens/templates_screen.dart';
 import 'services/app_state.dart';
 import 'theme/app_theme.dart';
 import 'widgets/header_banner.dart';
@@ -83,8 +84,10 @@ class _MadrasahBookingAppState extends State<MadrasahBookingApp> {
                                   if (_state.tabIndex == 0)
                                     ScheduleScreen(state: _state)
                                   else if (_state.tabIndex == 1)
-                                    RequestsScreen(state: _state)
+                                    TemplatesScreen(state: _state)
                                   else if (_state.tabIndex == 2)
+                                    RequestsScreen(state: _state)
+                                  else if (_state.tabIndex == 3)
                                     ApprovalsScreen(state: _state)
                                   else
                                     AdminScreen(state: _state),

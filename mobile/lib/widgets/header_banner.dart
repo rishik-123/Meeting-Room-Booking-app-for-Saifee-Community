@@ -67,7 +67,7 @@ class HeaderBanner extends StatelessWidget {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Pick a free slot to request a room. An admin approves first, then your department head.',
+                        'Pick a template or free slot to book a room or hall for any event.',
                         style: TextStyle(
                           color: AppColors.headerSubtitle,
                           fontSize: 12,
@@ -133,9 +133,10 @@ class SectionTabs extends StatelessWidget {
     final pending = state.pendingApprovalsCount;
     final tabs = <({int idx, String label, int badge})>[
       (idx: 0, label: 'Schedule', badge: 0),
-      (idx: 1, label: 'My requests', badge: 0),
-      (idx: 2, label: 'Approvals', badge: pending),
-      if (state.isAdmin) (idx: 3, label: 'Admin', badge: 0),
+      (idx: 1, label: 'Templates', badge: 0),
+      (idx: 2, label: 'My requests', badge: 0),
+      (idx: 3, label: 'Approvals', badge: pending),
+      if (state.isAdmin) (idx: 4, label: 'Admin', badge: 0),
     ];
 
     return Container(

@@ -112,6 +112,9 @@ class ApiService {
     required String reason,
     String dept = '',
     int people = 0,
+    String? templateId,
+    String? templateName,
+    Map<String, dynamic>? customFields,
   }) async =>
       Map<String, dynamic>.from(await _req('POST', '/api/entries', body: {
         'kind': kind,
@@ -122,6 +125,9 @@ class ApiService {
         'reason': reason,
         'dept': dept,
         'people': people,
+        if (templateId != null) 'templateId': templateId,
+        if (templateName != null) 'templateName': templateName,
+        if (customFields != null) 'customFields': customFields,
       }) as Map);
 
   Future<void> decideEntry(String id, bool approve, String note) async =>
@@ -217,6 +223,12 @@ class ApiService {
 
   Future<void> resetRosterSession(String its) async =>
       await _req('DELETE', '/api/roster/$its/session');
+
+  Future<void> saveTemplate(Map<String, dynamic> template) async =>
+      await _req('POST', '/api/templates', body: template);
+
+  Future<void> deleteTemplate(String id) async =>
+      await _req('DELETE', '/api/templates/$id');
 
   // Admin: Schedules
   Future<void> importSchedule(String name, List<Map<String, dynamic>> rows) async =>
