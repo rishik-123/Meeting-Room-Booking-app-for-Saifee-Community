@@ -15,14 +15,34 @@ class HeaderBanner extends StatelessWidget {
     return '${prefix}COORDINATOR${state.myDept.isNotEmpty ? ' · ${state.myDept.toUpperCase()}' : ''}';
   }
 
+  Color _parseHex(String hex) {
+    final clean = hex.replaceAll('#', '');
+    if (clean.length == 6) {
+      return Color(int.parse('FF$clean', radix: 16));
+    }
+    return AppColors.wood;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final tpl = state.activeTemplate;
+    final woodColor = tpl != null ? _parseHex(tpl.color) : AppColors.wood;
+    final woodDeepColor =
+        tpl != null ? Color.lerp(woodColor, Colors.black, 0.45)! : AppColors.woodDeep;
+    final title = (tpl != null && tpl.name.trim().isNotEmpty)
+        ? tpl.name.trim()
+        : 'Room & Hall Booking App';
+    final subtitle = (tpl != null && tpl.description.trim().isNotEmpty)
+        ? tpl.description.trim()
+        : 'Pick a template or free slot to book a room or hall for any event.';
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.wood, AppColors.woodDeep],
+          colors: [woodColor, woodDeepColor],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.gold, width: 1.2),
@@ -52,23 +72,23 @@ class HeaderBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Madrasah Hamidiyah Meeting Room Booking App',
-                        style: TextStyle(
+                        title,
+                        style: const TextStyle(
                           color: AppColors.gold,
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
                           height: 1.15,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
-                        'Pick a template or free slot to book a room or hall for any event.',
-                        style: TextStyle(
+                        subtitle,
+                        style: const TextStyle(
                           color: AppColors.headerSubtitle,
                           fontSize: 12,
                           height: 1.3,

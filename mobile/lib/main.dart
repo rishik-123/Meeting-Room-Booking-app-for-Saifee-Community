@@ -36,16 +36,28 @@ class _MadrasahBookingAppState extends State<MadrasahBookingApp> {
     super.dispose();
   }
 
+  Color _parseHex(String hex) {
+    final clean = hex.replaceAll('#', '');
+    if (clean.length == 6) {
+      return Color(int.parse('FF$clean', radix: 16));
+    }
+    return AppColors.brand;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Madrasah Hamidiyah Meeting Room Booking App',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: AnimatedBuilder(
-        animation: _state,
-        builder: (context, _) {
-          return Scaffold(
+    return AnimatedBuilder(
+      animation: _state,
+      builder: (context, _) {
+        final tpl = _state.activeTemplate;
+        final accent = tpl != null ? _parseHex(tpl.color) : null;
+        final tintedBg = accent != null ? Color.lerp(AppColors.paper, accent, 0.16) : null;
+        return MaterialApp(
+          title: tpl != null && tpl.name.isNotEmpty ? tpl.name : 'Room & Hall Booking App',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          home: Scaffold(
+            backgroundColor: tintedBg,
             body: SafeArea(
               child: !_state.initialized
                   ? const Center(child: CircularProgressIndicator())
@@ -99,9 +111,9 @@ class _MadrasahBookingAppState extends State<MadrasahBookingApp> {
                       ),
                     ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
