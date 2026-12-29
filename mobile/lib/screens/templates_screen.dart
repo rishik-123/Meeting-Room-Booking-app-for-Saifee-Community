@@ -222,7 +222,13 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                                 if (n.isEmpty) return _toast('Enter a template name.');
                                 setDlgState(() => saving = true);
                                 try {
+                                  final slug = n
+                                      .toLowerCase()
+                                      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                                      .replaceAll(RegExp(r'^-|-$'), '');
+                                  final id = '${slug.isNotEmpty ? slug : 'tpl'}-${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
                                   await widget.state.api.saveTemplate({
+                                    'id': id,
                                     'name': n,
                                     'category': category,
                                     'color': color,
@@ -230,6 +236,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                                     'fields': fields.map((f) => f.toJson()).toList(),
                                   });
                                   await widget.state.refreshState(silent: true);
+                                  final created = widget.state.templates.where((t) => t.id == id);
+                                  if (created.isNotEmpty) {
+                                    widget.state.selectTemplate(created.first);
+                                  }
                                   if (ctx.mounted) Navigator.of(ctx).pop();
                                   _toast('Template saved');
                                 } on ApiException catch (e) {
@@ -271,18 +281,68 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
               'Event & Booking Templates',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
-            ElevatedButton(
-              onPressed: () => _openBuilder(),
-              child: const Text('+ Create custom template'),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.state.activeTemplate != null) ...[
+                  OutlinedButton(
+                    onPressed: () => widget.state.selectTemplate(null),
+                    child: const Text('Reset theme'),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                ElevatedButton(
+                  onPressed: () => _openBuilder(),
+                  child: const Text('+ Create custom template'),
+                ),
+              ],
             ),
           ],
         ),
         const SizedBox(height: 6),
         const Text(
-          'Choose a template to start a booking (Marriage Hall, Birthday Bash, Sabak, Corporate Workshop), or personalize your own.',
+          'Tap any template to apply its theme and title to the app, or tap Book to start a reservation.',
           style: TextStyle(color: AppColors.muted, fontSize: 12),
         ),
         const SizedBox(height: 14),
+        const Text('Start a new template', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: 200,
+          height: 148,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _openBuilder(),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: AppColors.brand, width: 1.6),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.add_circle_outline, size: 38, color: AppColors.brand),
+                    SizedBox(height: 8),
+                    Text(
+                      'Create own template',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Custom fields & theme color',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         ...grouped.entries.map((entry) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -302,17 +362,19 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                 itemBuilder: (ctx, i) {
                   final t = entry.value[i];
                   final accent = _parseHex(t.color);
+                  final isActive = widget.state.activeTemplateId == t.id;
                   final canDel = t.id != 'blank' && (widget.state.isAdmin || t.by == widget.state.myIts);
                   return InkWell(
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => showBookingDialog(
-                      context,
-                      widget.state,
-                      date: widget.state.selectedDate,
-                      templateId: t.id,
-                    ),
+                    onTap: () => widget.state.selectTemplate(t),
                     child: Card(
                       clipBehavior: Clip.antiAlias,
+                      shape: isActive
+                          ? RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(color: accent, width: 2),
+                            )
+                          : null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -366,6 +428,23 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                             padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                             child: Row(
                               children: [
+                                ElevatedButton(
+                                  onPressed: () {
+                                    widget.state.selectTemplate(t);
+                                    showBookingDialog(
+                                      context,
+                                      widget.state,
+                                      date: widget.state.selectedDate,
+                                      templateId: t.id,
+                                    );
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    minimumSize: Size.zero,
+                                  ),
+                                  child: const Text('Book', style: TextStyle(fontSize: 11)),
+                                ),
+                                const SizedBox(width: 4),
                                 OutlinedButton(
                                   onPressed: () => _openBuilder(cloneFrom: t),
                                   style: OutlinedButton.styleFrom(
