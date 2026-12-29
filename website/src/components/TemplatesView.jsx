@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
 import { ConfirmButton } from './ConfirmButton';
 
-const COLORS = ['#E3B043', '#C0567B', '#D97724', '#2E7D5B', '#3B6FD8', '#7C4DFF'];
+const COLOR_OPTIONS = [
+  { name: 'Gold', hex: '#E3B043' },
+  { name: 'Rose', hex: '#C0567B' },
+  { name: 'Amber', hex: '#D97724' },
+  { name: 'Emerald', hex: '#2E7D5B' },
+  { name: 'Royal Blue', hex: '#3B6FD8' },
+  { name: 'Violet', hex: '#7C4DFF' },
+  { name: 'Teal', hex: '#0F766E' },
+  { name: 'Crimson', hex: '#B91C1C' },
+];
 const CATEGORIES = ['General', 'Celebrations & Halls', 'Community & Madrasah', 'Work & Education', 'Custom'];
 
 export function TemplatesView({
@@ -157,23 +166,81 @@ export function TemplatesView({
                 ))}
               </select>
             </label>
-            <label>
-              Accent Color
-              <select
-                value={color}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setColor(val);
-                  onSelectTemplate({ id: '__draft__', name: name || 'Untitled Template', description, color: val });
-                }}
-              >
-                {COLORS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: '1 1 260px' }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+                Accent Color ({COLOR_OPTIONS.find((c) => c.hex.toLowerCase() === color.toLowerCase())?.name || 'Custom'})
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {COLOR_OPTIONS.map((c) => {
+                  const selected = c.hex.toLowerCase() === color.toLowerCase();
+                  return (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      title={c.name}
+                      aria-label={c.name}
+                      onClick={() => {
+                        setColor(c.hex);
+                        onSelectTemplate({
+                          id: '__draft__',
+                          name: name || 'Untitled Template',
+                          description,
+                          color: c.hex,
+                        });
+                      }}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        background: c.hex,
+                        border: selected ? '3px solid var(--ink)' : '2px solid rgba(255,255,255,0.45)',
+                        boxShadow: selected ? `0 0 0 2px ${c.hex}` : 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    />
+                  );
+                })}
+                <label
+                  title="Pick any custom color"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    cursor: 'pointer',
+                    padding: '4px 8px',
+                    borderRadius: 8,
+                    border: '1px solid var(--line)',
+                    background: 'var(--surface)',
+                  }}
+                >
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setColor(val);
+                      onSelectTemplate({
+                        id: '__draft__',
+                        name: name || 'Untitled Template',
+                        description,
+                        color: val,
+                      });
+                    }}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      border: 'none',
+                      padding: 0,
+                      background: 'transparent',
+                      cursor: 'pointer',
+                    }}
+                  />
+                  <span>Pick</span>
+                </label>
+              </div>
+            </div>
             <label style={{ flex: '1 1 100%' }}>
               Description
               <input
